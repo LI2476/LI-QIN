@@ -1,11 +1,14 @@
-﻿LI清 v1.3.0 —— 使用说明
+﻿LI清 v1.4.2 —— 使用说明
 ==================================================
 
+本文件包含中文和英文说明：上半部分为中文，下半部分为英文。 / This file contains Chinese and English guides: Chinese first, English below.
+
 一、这是什么
-LI清是一款 Windows 内存自动清理小工具（旧名“清风内存助手”）。界面简洁，常驻后台时占用很低，适合日常办公、浏览网页、看视频时使用。
+LI清是一款 Windows 内存自动清理小工具。界面简洁，常驻后台时占用很低，适合日常办公、浏览网页、看视频时使用。
 主要功能：一键清理 | 定时自动清理 | 排除名单 | 双模式运行列表（任务管理器 / 折叠分组） | 进程类别标注 | 可选结束未排除程序 | 自动避开正在使用和重要的程序 | 深度清理 | 深度清理前提一键配置 | 托盘运行 | 开机自动启动。
-本版本已更换品牌：左上角是琥珀色 LI 徽章，程序图标把内存条和“清”字融合在一起。
+本版本品牌图标把内存条和“清”字融合在一起，左上角品牌图案使用桌面应用图标；菜单栏右上角不显示多余图标。
 v1.3.0 新增：运行列表提供“任务管理器”和“折叠分组”两种模式，每个进程与分组都标注“应用 / 后台 / 系统 / 安全”；同程序进程可折叠并展开；每次可见 8 行并支持滚轮/滚动条；设置页新增“清理时结束未排除程序”开关（默认关闭，系统、安全软件、关键进程等始终受保护）。
+v1.4.0 新增：左侧栏加入 GitHub（https://github.com/LI2476）与 QQ 主页（QQ 2476540341，https://user.qzone.qq.com/2476540341）两张链接卡片；新增“界面语言 中文 / EN”切换，切换后整个界面、托盘菜单、确认框与提示立即变为所选语言，选择会自动保存并在下次启动时保持；左上角品牌位显示应用图标（与桌面图标相同），v1.4.2 起侧栏右上角不再显示图标。
 
 
 二、运行环境
@@ -24,6 +27,10 @@ v1.3.0 新增：运行列表提供“任务管理器”和“折叠分组”两�
 
 
 四、界面说明
+（侧栏）
+   - 顶部是“LI清”品牌，左上角显示应用图标（与桌面图标一致）。
+   - “链接”区：点 GitHub 卡片用默认浏览器打开 https://github.com/LI2476 ；点 QQ 主页卡片打开 https://user.qzone.qq.com/2476540341 （QQ号 2476540341）。打不开时会把链接复制到剪贴板并提示。
+   - “界面语言”：点“中文 / EN”立即切换整个界面（页面、托盘菜单、确认框和提示），选择会自动保存，下次启动继续使用该语言。
 1. 概览
    - 大圆：物理内存占用率，每 2 秒刷新。占用率达到 85% 时圆环会变成橙红色提醒。
    - 上次清理：显示上次释放量、清理进程数和跳过数量；开启“清理时结束未排除程序”时还会显示结束的普通程序数量。
@@ -128,13 +135,130 @@ v1.3.0 新增：运行列表提供“任务管理器”和“折叠分组”两�
 
 
 九、数据与隐私
-- 本程序不联网、不统计、不上传任何数据。
+- 程序本身不联网、不统计、不上传任何数据；只有你主动点击 GitHub / QQ 主页卡片时，才会调用系统默认浏览器打开对应网页。
 - 设置文件和清理日志保存在 %APPDATA%\LI清 文件夹（settings.ini、clean.log）。如果该目录不可写，会自动改放到程序目录下的 data 文件夹，方便便携使用。
-- 从旧版升级的用户：如果存在旧版“清风内存助手”的配置，本程序首次启动会自动导入其中的排除名单等设置。
+- 从早期版本升级：如果电脑中已有早期版本保存的配置，本程序首次启动会自动导入其中的排除名单等设置。
 - 清理日志只记录时间、模式、清理/跳过/结束数量、释放量和耗时，不记录文件内容或你打开了什么。
 - 只有你开启“开机自动启动”时才会写一条当前用户的启动项；开启“深度清理前提”时会在当前用户的计划任务里创建/更新 LIClearDeepClean（仅登录时启动本程序，以管理员权限运行），关闭该开关或点“恢复默认设置”会删除该任务；除此之外不改注册表。
 - “恢复默认设置”会关闭清理时结束未排除程序、深度清理、深度清理前提和开机自动启动并移除对应计划任务，保留排除名单和历史记录。
 
 
 十、版本
-LI清 v1.3.0（旧名：清风内存助手）
+LI清 v1.4.2
+
+==================================================
+LI Qing v1.4.2 — User Guide (English)
+==================================================
+
+1. What is this?
+LI Qing (LI清) is a lightweight Windows automatic memory cleanup utility.
+It trims the idle working sets of background programs to free up memory; it does not terminate processes or delete files by default.
+Main features: one-click cleanup | automatic scheduled cleanup | exclusion list | two running-program list modes (Task Manager / Grouped) | process category labels | optional "close non-excluded programs when cleaning" | automatic protection for in-use and important programs | deep clean | one-click setup of deep-clean prerequisites | tray mode | start with Windows.
+The brand icon combines a RAM module with the Chinese character "清" (meaning "clean"); the top-left brand position uses the same desktop application icon. There is no extra icon at the top-right of the sidebar.
+
+2. System Requirements
+- Windows 10 / Windows 11 (64-bit).
+- Uses the .NET Framework 4.8 included with Windows 10/11; no separate runtime installation is required.
+- Deep clean requires administrator privileges; the app will prompt for elevation through UAC when needed.
+- No network connection is required; all features work locally.
+
+3. Three Steps to Start
+1) Unzip the downloaded package (there is a folder "LI清" inside).
+2) Double-click "LI清/LI清.exe" to run it. No installation is needed.
+3) That's it. Automatic cleanup is enabled by default and runs every 15 minutes. You can click "Clean Now" on the Overview page at any time.
+If you move or copy the EXE to another location, run it again from the new location. If "Start with Windows" was enabled, toggle that switch off and on once so the startup path is updated.
+
+4. Interface Guide
+The left sidebar contains:
+- "LI清 / 内存清理" (Memory Care in English) brand at the top-left, with the same desktop app icon at the left brand position.
+- Links section: two cards — "GitHub" (account @LI2476) and "QQ Profile" (QQ 2476540341). Clicking opens the page in your default browser.
+- Interface language: "中文 | EN" segmented switch. Clicking immediately switches the entire interface (pages, tray menu, dialogs and notices). The choice is saved automatically.
+- Status strip at the bottom: shows whether automatic cleanup is running and the interval, e.g. "Auto clean active / Every 15 min".
+- "Overview", "Exclusions" and "Settings" pages at the top.
+
+4.1 Overview Page
+- Physical memory ring: shows the current memory usage percentage, used memory, available memory and total memory; refreshes every 2 seconds.
+- Last Clean: shows the time, freed memory, number of processes cleaned and skipped, and whether deep clean was active for the last cleanup. If no cleanup has run, it shows "Not cleaned yet".
+- "Clean Now" button: runs one cleanup immediately (standard working-set cleanup by default; includes deep clean only if Deep clean is enabled and verified).
+- Automatic Clean: on/off switch; interval choices 5 / 15 / 30 / 60 minutes (default 15 minutes); next scheduled cleanup time.
+- Automatic Protection: summarizes the three built-in protections: critical system processes, active programs, manual exclusion list; "Manage" opens the Exclusions page.
+
+4.2 Exclusions Page
+- Manual input box: type a program name and press Enter or click "Add". Letter case does not matter, and ".exe" can be omitted. Pasting a full path is also accepted (only the file name is taken). Names containing path separators or wildcards cannot be added.
+- Excluded programs list (left card): shows programs that will never be trimmed or closed. Each row has a "Remove" button. It shows up to 6 rows at a time and supports mouse-wheel scrolling.
+- Running programs (right card):
+  - "Refresh" re-reads running programs and their icons.
+  - Two modes: "Task Manager" lists each process separately with its real icon, name, PID and memory; "Grouped" folds all processes of the same program into one row showing process count and total memory. Click the arrow (or the row) to expand/collapse the group.
+  - Each process and each group has a category chip: "应用 / 后台 / 系统 / 安全" (in English: App / Background / System / Security).
+  - Shows 8 rows at a time; use the mouse wheel or the scrollbar on the right to browse all running programs (no 8-item limit).
+  - "+ Exclude" adds that program to the left exclusion list with one click.
+  - Rows marked "Protected" (system/security programs that cannot be excluded or closed) show a gray "Protected" label; they cannot be added and are always skipped during cleanup.
+- Footer notes: program names are case-insensitive and ".exe" is optional; critical system processes, foreground programs and recently used programs are automatically protected.
+
+4.3 Settings Page
+Top card:
+- Start with Windows: runs silently in the tray after sign-in without opening the main window.
+- Minimize to tray on close: after closing the main window, continues automatic memory cleanup in the background.
+- Notify when cleaning finishes: sends a tray notification after an automatic cleanup frees memory (only when the window is hidden to avoid duplicate popups).
+- Close non-excluded programs when cleaning: when turned on, both manual and automatic cleanups end normal programs of the current user that are not in the exclusion list. The default is off. Turning it on shows a confirmation warning that unsaved work may be lost, with "No" as the default choice. System programs, security software, critical processes and this tool itself are always protected. The Overview page and this switch clearly indicate the current mode.
+
+Bottom card:
+- Deep clean: clears the Windows standby memory cache once per cleanup. Enabling it immediately runs a real verification; the switch stays on only after the check succeeds, and every cleanup afterwards really performs deep clean. On failure it stays off and the reason is shown.
+- Deep clean prerequisites: one-click setup for the conditions required by deep clean — administrator rights and the needed system privilege. It also creates an elevated logon task so automatic cleanup at sign-in can perform deep clean. Enabling it immediately verifies a real deep clean; it stays on only when setup and verification succeed. If it fails, it stays off and reports the reason.
+- Administrator: shows whether the current process has administrator rights. If not, an "Enable administrator privileges" button appears; clicking it restarts the app as administrator through UAC (you will be asked to confirm).
+- "Reset defaults": restores recommended default values (automatic cleanup interval 15 minutes, automatic cleanup on, tray minimize on, notifications on, close non-excluded programs off, deep clean off, deep-clean prerequisites off, start with Windows off). It does not delete the exclusion list.
+- "Open data folder": opens the folder that stores settings and logs.
+- "Exit": really exits the program and removes the tray icon.
+
+5. Tray and Exit
+- Clicking the minimize button or the window close (×) button: when "Minimize to tray on close" is on (default), the window hides to the notification area at the bottom-right of the taskbar; cleanup and automatic cleanup continue. With the option off, the close button exits the program directly.
+- Tray icon: right-click for "Open Window / Clean Now / Auto Clean / Exit"; double-click opens the main window.
+- Starting the EXE again while it is already running does not create a second instance; it brings the existing window to the front (if hidden to tray, it is restored).
+- To stop completely, right-click the tray icon and choose "Exit", or click "Exit" on the Settings page.
+
+6. Automatic Protection Rules
+Standard cleanup skips the following and only trims idle working sets of eligible background processes; it never terminates a process:
+- Windows critical system processes and core system processes (explorer, dwm, csrss, winlogon, services, svchost, lsass, smss, wininit, etc.);
+- Security software (Microsoft Defender and common Chinese/international security products, antivirus, firewalls, EDR, etc.);
+- Virtualization/container services (vmmem, vmcompute, etc.);
+- The current foreground program (the window you are using), programs used in the last 10 minutes, and programs with visible windows;
+- Processes of other logon sessions; background processes with a working set below 16 MB;
+- Processes marked "Critical" by Windows; this tool itself; programs in your exclusion list.
+
+When "Close non-excluded programs when cleaning" is ON (off by default), it will additionally end normal programs that are not excluded and not protected, including foreground/visible/recently used/small ordinary programs. The protection above (system, security, virtualization, other sessions, excluded, Windows Critical, this tool) still takes priority and is never ended. Unsaved work in ended programs will be lost — save your work before enabling this mode.
+
+7. Standard Clean, Deep Clean and Close Mode
+- Standard clean (default): trims idle working sets of background programs; does not end processes; results are counted as cleaned and skipped.
+- Deep clean: standard clean + clears the Windows standby memory cache (requires administrator rights and verification). It must pass a real test before the switch remains on, and is re-verified on every cleanup; once it fails, both deep clean and its prerequisites turn off and cleanup falls back to standard mode, with a reason given.
+- Deep clean prerequisites: one-click preparation of administrator rights, the required privilege and the elevated logon task. It is considered enabled only after actual verification succeeds; failure keeps it off.
+- Close non-excluded programs: when ON, manual and automatic cleanups end non-excluded ordinary programs of the current user and report the number of programs ended and failures.
+- One-click cleanup cycles in the Overview page automatically clear the event log and track the next round; errors during a run never block the next cleanup.
+
+FAQ
+1) Does cleanup slow down my computer?
+No. Idle work is done on a background thread; during cleanup it trims working sets and briefly uses the disk; after it finishes, the system reloads needed pages on demand. No files are deleted.
+2) Does it close my programs?
+By default, no. Only the optional "Close non-excluded programs when cleaning" switch (off by default) ends non-excluded ordinary programs after you confirm enabling it. It never ends protected system or security programs.
+3) The freed-memory number looks very small or very large?
+The freed value is the change in available physical memory before and after cleanup; Windows background activity, other programs' memory use and caches in that window can affect the displayed value. It is an estimate, not a benchmark.
+4) What is deep clean? How do I know it really took effect?
+Deep clean additionally clears the Windows standby memory cache. The switch performs a real verification when enabled; if it cannot take effect (e.g. privileges not granted), the switch stays off and a notice explains why. It is verified again before each cleanup.
+5) What is "Deep clean prerequisites"?
+A one-click setup switch next to Deep clean. It requests administrator rights and the required system privilege, prepares the elevated logon task, and then verifies a real deep clean. If not configured, the normal after-login process may lack the privilege and the deep clean switch cannot be enabled; once configured, the task starts the app elevated at logon.
+6) What if the exclusion list gets corrupted?
+Corrupted entries are skipped when reading the configuration and never make the app fail to start; the file is normalized after the next save.
+7) Where are settings and logs stored? Does it access the network?
+Settings and logs are stored in %APPDATA%\LI清 (if that folder cannot be created, the app falls back to the "data" folder next to the EXE). Cleanup logs rotate automatically at 256 KB. The app runs entirely locally and does not access the network.
+8) How do I start the program with Windows?
+Turn on "Start with Windows" in Settings. It registers a current-user Run entry that starts the app minimized to tray; no admin privileges are required. To stop starting automatically, turn the switch off.
+9) How do I uninstall it?
+Exit the program from the tray or Settings, disable "Start with Windows", then delete the program folder. To remove settings and logs, also delete %APPDATA%\LI清. No registry entries are left behind other than the HKCU Run value when startup is enabled.
+
+8. Data and Privacy
+- All processing is local; the app does not upload data, collect telemetry or require a network connection.
+- The cleanup log only records time, mode, cleaned/skipped/ended counts, freed memory, duration and failure reasons. It never records process contents or private files.
+- Settings are stored as plain text "key=value" lines; the exclusion list uses "|" as a separator.
+
+9. Version
+LI Qing v1.4.2
+==================================================

@@ -37,28 +37,44 @@ namespace QingFengMem
                 g.FillRectangle(bg, 0, 0, sw, sh);
             }
 
-            // Decorative gentle circles.
+            // Decorative gentle circle.
             GraphicsState saved = g.Save();
             g.SetClip(new RectangleF(0, 0, sw, sh));
             using (SolidBrush c1 = new SolidBrush(Color.FromArgb(9, 255, 255, 255)))
                 g.FillEllipse(c1, S(-78), S(UiTheme.H - 188), S(250), S(250));
-            using (SolidBrush c2 = new SolidBrush(Color.FromArgb(7, 255, 255, 255)))
-                g.FillEllipse(c2, S(126), S(20), S(150), S(150));
             g.Restore(saved);
 
-            // Brand tile.
-            // Brand tile: warm amber plate holding the initials, so the badge stands
-            // out against the deep teal sidebar.
-            RectangleF tile = R(22, 24, 40, 40);
-            UiTheme.FillRoundGradient(g, tile, S(13), Color.FromArgb(255, 201, 84), Color.FromArgb(240, 137, 28), 60f);
-            using (GraphicsPath plate = UiTheme.RoundRect(tile, S(13)))
-            using (Pen shine = new Pen(Color.FromArgb(70, 255, 255, 255), Math.Max(1f, S(1))))
-                g.DrawPath(shine, plate);
-            UiTheme.Text(g, "LI", UiTheme.Number(14.5f, FontStyle.Bold), Color.White, tile, UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
-            UiTheme.Text(g, "LI清", UiTheme.Font(16f, FontStyle.Bold), Color.White, R(72, 19, 110, 26), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
-            UiTheme.Text(g, "内存清理", UiTheme.Font(8.5f, FontStyle.Regular), Color.FromArgb(172, 227, 241, 237), R(72, 43, 110, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+            // Brand tile: reuse the desktop app icon. The amber initials stay as a fallback.
+            RectangleF tile = R(14, 18, 48, 48);
+            bool drewBrandIcon = false;
+            if (appIcon != null)
+            {
+                try
+                {
+                    Rectangle iconRect = new Rectangle(
+                        (int)Math.Round(tile.X), (int)Math.Round(tile.Y),
+                        (int)Math.Round(tile.Width), (int)Math.Round(tile.Height));
+                    GraphicsState iconState = g.Save();
+                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    g.DrawIcon(appIcon, iconRect);
+                    g.Restore(iconState);
+                    drewBrandIcon = true;
+                }
+                catch { drewBrandIcon = false; }
+            }
+            if (!drewBrandIcon)
+            {
+                RectangleF plateRect = R(22, 24, 40, 40);
+                UiTheme.FillRoundGradient(g, plateRect, S(13), Color.FromArgb(255, 201, 84), Color.FromArgb(240, 137, 28), 60f);
+                using (GraphicsPath plate = UiTheme.RoundRect(plateRect, S(13)))
+                using (Pen shine = new Pen(Color.FromArgb(70, 255, 255, 255), Math.Max(1f, S(1))))
+                    g.DrawPath(shine, plate);
+                UiTheme.Text(g, "LI", UiTheme.Number(14.5f, FontStyle.Bold), Color.White, plateRect, UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
+            }
+            UiTheme.Text(g, "LI清", UiTheme.Font(16f, FontStyle.Bold), Color.White, R(72, 19, 76, 26), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+            UiTheme.Text(g, Loc.T("内存清理", "Memory Care"), UiTheme.Font(8.2f, FontStyle.Regular), Color.FromArgb(172, 227, 241, 237), R(72, 43, 78, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
 
-            string[] labels = new string[] { "概览", "排除名单", "设置" };
+            string[] labels = new string[] { Loc.T("概览", "Overview"), Loc.T("排除名单", "Exclusions"), Loc.T("设置", "Settings") };
             for (int i = 0; i < 3; i++)
             {
                 float y = 112f + i * 52f;
@@ -83,6 +99,22 @@ namespace QingFengMem
                     R(58, y, 112, 44), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
             }
 
+            // Social link cards.
+            UiTheme.Text(g, Loc.T("链接", "LINKS"), UiTheme.Font(7.4f, FontStyle.Bold), Color.FromArgb(145, 205, 230, 226),
+                R(26, 284, 140, 16), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+            DrawSidebarLinkCard(g, 306f, "link.github", "GitHub", "@LI2476", false);
+            DrawSidebarLinkCard(g, 358f, "link.qq", Loc.T("QQ 主页", "QQ Profile"), "2476540341", true);
+
+            // Language switch.
+            UiTheme.Text(g, Loc.T("界面语言", "Language"), UiTheme.Font(7.4f, FontStyle.Bold), Color.FromArgb(145, 205, 230, 226),
+                R(26, 424, 140, 16), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+            RectangleF lang = R(14, 442, 168, 32);
+            UiTheme.FillRound(g, lang, S(10), Color.FromArgb(16, 255, 255, 255));
+            UiTheme.StrokeRound(g, lang, S(10), Color.FromArgb(22, 255, 255, 255), Math.Max(1f, S(1)));
+            bool en = Loc.IsEnglish;
+            DrawLanguageSegment(g, new RectangleF(17, 445, 80, 26), "中文", "lang.zh", !en);
+            DrawLanguageSegment(g, new RectangleF(99, 445, 80, 26), "EN", "lang.en", en);
+
             // Sidebar status card.
             RectangleF status = R(14, UiTheme.H - 108, 168, 64);
             UiTheme.FillRound(g, status, S(14), Color.FromArgb(18, 255, 255, 255));
@@ -93,31 +125,75 @@ namespace QingFengMem
                 g.FillEllipse(halo, S(23), S(UiTheme.H - 108 + 15), S(16), S(16));
             using (SolidBrush core = new SolidBrush(dot))
                 g.FillEllipse(core, S(27), S(UiTheme.H - 108 + 19), S(8), S(8));
-            string line1 = cleaning ? "正在清理内存" : (on ? "后台清理中" : "后台清理已关闭");
-            string line2 = on ? ("每 " + config.IntervalMinutes + " 分钟自动执行") : "可在概览页开启";
+            string line1 = cleaning ? Loc.T("正在清理内存", "Cleaning memory") : (on ? Loc.T("后台清理中", "Auto clean active") : Loc.T("后台清理已关闭", "Auto clean off"));
+            string line2 = on ? Loc.F("每 {0} 分钟自动执行", "Every {0} min", config.IntervalMinutes) : Loc.T("可在概览页开启", "Enable in Overview");
             UiTheme.Text(g, line1, UiTheme.Font(9f, FontStyle.Bold), Color.FromArgb(244, 255, 255, 255),
                 R(44, UiTheme.H - 108 + 10, 130, 20), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
             UiTheme.Text(g, line2, UiTheme.Font(8f, FontStyle.Regular), Color.FromArgb(166, 227, 241, 237),
                 R(44, UiTheme.H - 108 + 30, 130, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
 
-            UiTheme.Text(g, "LI清  v1.3.0", UiTheme.Font(8f, FontStyle.Regular), Color.FromArgb(118, 230, 243, 238),
+            UiTheme.Text(g, "LI清  v1.4.2", UiTheme.Font(8f, FontStyle.Regular), Color.FromArgb(118, 230, 243, 238),
                 R(14, UiTheme.H - 28, 168, 18), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
+        }
+
+        private void DrawSidebarLinkCard(Graphics g, float y, string hitId, string title, string subtitle, bool qqBadge)
+        {
+            RectangleF card = R(14, y, 168, 44);
+            bool hover = IsHover(hitId);
+            bool pressed = IsPressed(hitId);
+            Color fill = pressed ? Color.FromArgb(40, 255, 255, 255)
+                : (hover ? Color.FromArgb(26, 255, 255, 255) : Color.FromArgb(15, 255, 255, 255));
+            UiTheme.FillRound(g, card, S(11), fill);
+            if (hover)
+                UiTheme.StrokeRound(g, card, S(11), Color.FromArgb(34, 255, 255, 255), Math.Max(1f, S(1)));
+
+            RectangleF badge = R(24, y + 9, 26, 26);
+            if (qqBadge)
+                UiTheme.FillRoundGradient(g, badge, S(7), Color.FromArgb(39, 196, 255), Color.FromArgb(6, 142, 214), 60f);
+            else
+                UiTheme.FillRoundGradient(g, badge, S(7), Color.FromArgb(250, 250, 251), Color.FromArgb(212, 218, 224), 60f);
+            UiTheme.Text(g, qqBadge ? "QQ" : "GH", UiTheme.Font(7.4f, FontStyle.Bold),
+                qqBadge ? Color.White : Color.FromArgb(36, 41, 47), badge, UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
+
+            UiTheme.Text(g, title, UiTheme.Font(9f, FontStyle.Bold), Color.FromArgb(245, 255, 255, 255),
+                R(56, y + 5, 104, 19), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+            UiTheme.Text(g, subtitle, UiTheme.Font(7.5f, FontStyle.Regular), Color.FromArgb(165, 224, 238, 234),
+                R(56, y + 23, 106, 15), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+            Icons.ArrowRight(g, R(160, y + 15, 12, 12), hover ? Color.White : Color.FromArgb(150, 215, 233, 229));
+        }
+
+        private void DrawLanguageSegment(Graphics g, RectangleF logicalRect, string text, string hitId, bool active)
+        {
+            RectangleF r = new RectangleF(logicalRect.X * scale, logicalRect.Y * scale, logicalRect.Width * scale, logicalRect.Height * scale);
+            bool hover = IsHover(hitId);
+            if (active)
+            {
+                UiTheme.FillRound(g, r, S(8), Color.FromArgb(46, 255, 255, 255));
+                UiTheme.StrokeRound(g, r, S(8), Color.FromArgb(32, 255, 255, 255), Math.Max(1f, S(1)));
+            }
+            else if (hover)
+            {
+                UiTheme.FillRound(g, r, S(8), Color.FromArgb(18, 255, 255, 255));
+            }
+            Color c = active ? Color.White : Color.FromArgb(175, 222, 238, 234);
+            UiTheme.Text(g, text, UiTheme.Font(8.4f, active ? FontStyle.Bold : FontStyle.Regular), c, r,
+                UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
         }
 
         private void PaintHeader(Graphics g)
         {
             string title;
             string subtitle = "";
-            if (page == 0) title = "内存概览";
+            if (page == 0) title = Loc.T("内存概览", "Memory Overview");
             else if (page == 1)
             {
-                title = "排除名单";
-                subtitle = "名单中的程序永远不会被清理，可随时添加或移除。";
+                title = Loc.T("排除名单", "Exclusions");
+                subtitle = Loc.T("名单中的程序永远不会被清理，可随时添加或移除。", "Programs on this list are never cleaned. Add or remove them anytime.");
             }
             else
             {
-                title = "设置";
-                subtitle = "按你的习惯调整后台清理与启动方式。";
+                title = Loc.T("设置", "Settings");
+                subtitle = Loc.T("按你的习惯调整后台清理与启动方式。", "Adjust background cleaning and startup to your preferences.");
             }
 
             UiTheme.Text(g, title, UiTheme.Font(19f, FontStyle.Bold), UiTheme.Ink,
@@ -129,7 +205,7 @@ namespace QingFengMem
             if (page == 0)
             {
                 bool on = config.AutoClean;
-                string text = on ? "自动清理运行中" : "自动清理已关闭";
+                string text = on ? Loc.T("自动清理运行中", "Auto clean is on") : Loc.T("自动清理已关闭", "Auto clean is off");
                 RectangleF pill = R(932 - 154, 52, 154, 30);
                 UiTheme.FillRound(g, pill, S(15), on ? UiTheme.AccentSoft : Color.FromArgb(234, 240, 243));
                 Color dotColor = on ? UiTheme.Accent : Color.FromArgb(150, 166, 174);

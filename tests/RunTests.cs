@@ -77,11 +77,26 @@ internal static class RunTests
         Check(ProcessPolicy.RecentActiveWindow == TimeSpan.FromMinutes(10), "recent-active protection window is 10 minutes");
     }
 
+    private static void TestLanguage()
+    {
+        Loc.SetLanguage("zh");
+        Check(!Loc.IsEnglish && Loc.T("中文", "English") == "中文", "default UI language is Chinese");
+        Loc.SetLanguage("en");
+        Check(Loc.IsEnglish && Loc.T("中文", "English") == "English", "English switch selects English strings");
+        Check(Loc.F("共 {0} 个", "{0} total", 7) == "7 total", "English format uses invariant culture");
+        Loc.SetLanguage("zh");
+        Check(Loc.F("共 {0} 个", "{0} total", 7) == "共 7 个", "Chinese format restored");
+        Check(Loc.NormalizeLanguage(" en-US ") == "en" && Loc.NormalizeLanguage("EN") == "en", "English language codes normalize");
+        Check(Loc.NormalizeLanguage("zh-CN") == "zh" && Loc.NormalizeLanguage(null) == "zh" && Loc.NormalizeLanguage("fr") == "zh", "other codes normalize to Chinese");
+        Loc.SetLanguage("zh");
+    }
+
     private static void TestConfig()
     {
         AppConfig c = AppConfig.CreateDefault();
         Check(c.AutoClean && c.IntervalMinutes == 15 && !c.DeepClean && c.MinimizeToTray && c.NotifyOnClean, "default settings");
         Check(!c.DeepPrerequisites, "deep prerequisites default off");
+        Check(c.Language == "zh", "default language is Chinese");
         Check(c.AddExclusion("chrome.exe"), "add exclusion normalizes");
         Check(!c.AddExclusion("CHROME"), "duplicate exclusion rejected case-insensitively");
         Check(c.AddExclusion("微信"), "unicode exclusion accepted");
@@ -101,9 +116,11 @@ internal static class RunTests
         c.LastCleanProcessed = 7;
         c.LastCleanSkipped = 9;
         c.LastCleanDeep = true;
+        c.Language = "en-US";
         Check(ConfigStore.SaveTo(path, c), "config saved");
         AppConfig d = ConfigStore.LoadFrom(path);
         Check(d.DeepClean && d.DeepPrerequisites && d.IntervalMinutes == 30 && !d.AutoClean, "config flags roundtrip");
+        Check(d.Language == "en", "config language roundtrip normalizes to en");
         Check(File.ReadAllText(path).Contains("DeepPrerequisites=true"), "config stores DeepPrerequisites key");
         Check(d.Exclusions.Count == 1 && d.Exclusions[0] == "微信", "config exclusions roundtrip");
         Check(d.HasLastClean && d.LastCleanFreedBytes == 123456789 && d.LastCleanProcessed == 7 && d.LastCleanSkipped == 9 && d.LastCleanDeep, "config last-clean roundtrip");
@@ -120,10 +137,11 @@ internal static class RunTests
         try { File.Delete(legacy); } catch { }
 
         string bad = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "_bad_settings.ini");
-        File.WriteAllText(bad, "AutoClean=maybe\nIntervalMinutes=999\nExclusions=chrome|bad*name|QQ\n");
+        File.WriteAllText(bad, "AutoClean=maybe\nIntervalMinutes=999\nLanguage=fr\nExclusions=chrome|bad*name|QQ\n");
         AppConfig parsed = ConfigStore.LoadFrom(bad);
         Check(parsed.AutoClean && parsed.IntervalMinutes == 15, "invalid values fall back safely");
         Check(parsed.Exclusions.Count == 2, "invalid exclusions are dropped on load");
+        Check(parsed.Language == "zh", "unknown language falls back to Chinese");
         try { File.Delete(bad); } catch { }
     }
 
@@ -385,6 +403,7 @@ internal static class RunTests
         TestNormalize();
         TestProtection();
         TestClassify();
+        TestLanguage();
         TestConfig();
         TestFormat();
         TestRunningApps();

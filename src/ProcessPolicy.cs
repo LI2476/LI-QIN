@@ -102,11 +102,11 @@ namespace QingFengMem
         {
             switch (category)
             {
-                case ProcessCategory.Application: return "应用";
-                case ProcessCategory.Background: return "后台";
-                case ProcessCategory.System: return "系统";
-                case ProcessCategory.Security: return "安全";
-                default: return "程序";
+                case ProcessCategory.Application: return Loc.T("应用", "App");
+                case ProcessCategory.Background: return Loc.T("后台", "BG");
+                case ProcessCategory.System: return Loc.T("系统", "Sys");
+                case ProcessCategory.Security: return Loc.T("安全", "Sec");
+                default: return Loc.T("程序", "App");
             }
         }
 

@@ -54,6 +54,9 @@ namespace QingFengMem
         private NotifyIcon tray;
         private ContextMenuStrip trayMenu;
         private ToolStripMenuItem trayAutoItem;
+        private ToolStripMenuItem trayOpenItem;
+        private ToolStripMenuItem trayCleanItem;
+        private ToolStripMenuItem trayExitItem;
         private bool allowExit = false;
         private bool exitingForElevation = false;
         private string deepPolicyMessage = "";
@@ -95,6 +98,7 @@ namespace QingFengMem
             pendingEnableDeep = enableDeepArg;
             pendingPrepareDeep = prepareDeepArg;
             config = ConfigStore.Load();
+            Loc.SetLanguage(config.Language);
             isAdmin = Cleaner.IsAdministrator();
             selfName = SafeSelfName();
 
@@ -107,9 +111,23 @@ namespace QingFengMem
 
             try
             {
-                appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+                IntPtr hi = Native.ExtractIconHandle(Application.ExecutablePath, 64);
+                if (hi != IntPtr.Zero)
+                {
+                    try
+                    {
+                        using (Icon tmp = Icon.FromHandle(hi))
+                            appIcon = (Icon)tmp.Clone();
+                    }
+                    finally { Native.DestroyIcon(hi); }
+                }
             }
-            catch { appIcon = null; }
+            catch { }
+            if (appIcon == null)
+            {
+                try { appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
+                catch { appIcon = null; }
+            }
             if (appIcon == null) appIcon = SystemIcons.Application;
 
             Text = "LI清";
@@ -192,7 +210,7 @@ namespace QingFengMem
             try
             {
                 if (exInput != null && exInput.IsHandleCreated)
-                    Native.SendMessageCue(exInput.Handle, 0x1501, new IntPtr(1), "输入程序名，如 chrome");
+                    Native.SendMessageCue(exInput.Handle, 0x1501, new IntPtr(1), Loc.T("输入程序名，如 chrome", "Type a program name, e.g. chrome"));
             }
             catch { }
         }
@@ -217,22 +235,22 @@ namespace QingFengMem
         private void BuildTray()
         {
             trayMenu = new ContextMenuStrip();
-            ToolStripMenuItem openItem = new ToolStripMenuItem("打开主界面");
-            openItem.Font = new Font(openItem.Font, FontStyle.Bold);
-            openItem.Click += delegate { ShowFromTray(); };
-            ToolStripMenuItem cleanItem = new ToolStripMenuItem("立即清理");
-            cleanItem.Click += delegate { StartClean(false); };
-            trayAutoItem = new ToolStripMenuItem("自动清理");
+            trayOpenItem = new ToolStripMenuItem(Loc.T("打开主界面", "Open Window"));
+            trayOpenItem.Font = new Font(trayOpenItem.Font, FontStyle.Bold);
+            trayOpenItem.Click += delegate { ShowFromTray(); };
+            trayCleanItem = new ToolStripMenuItem(Loc.T("立即清理", "Clean Now"));
+            trayCleanItem.Click += delegate { StartClean(false); };
+            trayAutoItem = new ToolStripMenuItem(Loc.T("自动清理", "Auto Clean"));
             trayAutoItem.CheckOnClick = false;
             trayAutoItem.Click += delegate { SetAutoClean(!config.AutoClean, true); };
-            ToolStripMenuItem exitItem = new ToolStripMenuItem("退出");
-            exitItem.Click += delegate { ExitApplication(); };
-            trayMenu.Items.Add(openItem);
-            trayMenu.Items.Add(cleanItem);
+            trayExitItem = new ToolStripMenuItem(Loc.T("退出", "Exit"));
+            trayExitItem.Click += delegate { ExitApplication(); };
+            trayMenu.Items.Add(trayOpenItem);
+            trayMenu.Items.Add(trayCleanItem);
             trayMenu.Items.Add(new ToolStripSeparator());
             trayMenu.Items.Add(trayAutoItem);
             trayMenu.Items.Add(new ToolStripSeparator());
-            trayMenu.Items.Add(exitItem);
+            trayMenu.Items.Add(trayExitItem);
 
             tray = new NotifyIcon();
             tray.Icon = appIcon;
@@ -247,8 +265,8 @@ namespace QingFengMem
         {
             if (tray == null) return;
             string text = config.AutoClean
-                ? "LI清 · 每" + config.IntervalMinutes + "分钟自动清理"
-                : "LI清 · 自动清理已关闭";
+                ? Loc.F("LI清 · 每 {0} 分钟自动清理", "LI清 · Auto clean every {0} min", config.IntervalMinutes)
+                : Loc.T("LI清 · 自动清理已关闭", "LI清 · Auto clean off");
             if (text.Length > 60) text = text.Substring(0, 60);
             tray.Text = text;
             if (trayAutoItem != null) trayAutoItem.Checked = config.AutoClean;
@@ -396,7 +414,7 @@ namespace QingFengMem
                 try
                 {
                     tray.ShowBalloonTip(3200, "LI清",
-                        "已最小化到托盘，将在后台继续自动清理内存。右键托盘图标可退出。", ToolTipIcon.None);
+                        Loc.T("已最小化到托盘，将在后台继续自动清理内存。右键托盘图标可退出。", "Minimized to the tray and still auto-cleaning. Right-click the tray icon to exit."), ToolTipIcon.None);
                 }
                 catch { }
             }
@@ -554,7 +572,7 @@ namespace QingFengMem
                     r.Manual = manual;
                     r.Failed = 1;
                     r.DeepCleanRequested = options.DeepClean;
-                    r.DeepCleanMessage = "清理过程出现错误：" + ex.Message;
+                    r.DeepCleanMessage = Loc.T("清理过程出现错误：", "Cleaning error: ") + ex.Message;
                     return r;
                 }
             }).ContinueWith(delegate(Task<CleanResult> t)
@@ -575,7 +593,7 @@ namespace QingFengMem
             nextAutoLocal = DateTime.Now.AddMinutes(config.IntervalMinutes);
             if (result == null)
             {
-                ShowToast("清理没有完成，请重试", true);
+                ShowToast(Loc.T("清理没有完成，请重试", "Cleaning didn't finish. Please try again."), true);
                 Invalidate();
                 return;
             }
@@ -605,7 +623,7 @@ namespace QingFengMem
                     Cleaner.RevokeDeepPrivilege();
                     DowngradeStartupForStandardClean();
                 }
-                const string deepMessage = "深度清理未生效，已自动关闭深度清理与前提并切换为标准清理";
+                string deepMessage = Loc.T("深度清理未生效，已自动关闭深度清理与前提并切换为标准清理", "Deep clean didn't take effect. Deep clean and its prerequisites were turned off; switched to standard cleaning.");
                 ShowToast(deepMessage, true);
                 if (automatic && !Visible && tray != null)
                 {
@@ -615,26 +633,27 @@ namespace QingFengMem
             }
             else if (manual && result.KillRequested && result.Terminated > 0)
             {
-                string msg = "清理完成：结束 " + result.Terminated + " 个程序";
-                if (result.TerminateFailed > 0) msg += "（" + result.TerminateFailed + " 个未能结束）";
-                msg += "，释放 " + FormatUtil.FormatBytes(result.FreedBytes) + " 内存";
+                string msg = Loc.F("清理完成：结束 {0} 个程序", "Cleaning complete: closed {0} program(s)", result.Terminated);
+                if (result.TerminateFailed > 0)
+                    msg += Loc.F("（{0} 个未能结束）", " ({0} could not be closed)", result.TerminateFailed);
+                msg += Loc.F("，释放 {0} 内存", ", freed {0}", FormatUtil.FormatBytes(result.FreedBytes));
                 ShowToast(msg, false);
             }
             else if (manual && result.KillRequested && result.Processed == 0 && result.Terminated == 0 && result.TerminateFailed == 0)
             {
-                ShowToast("没有可结束的未排除程序，系统与安全软件均已受到保护", false);
+                ShowToast(Loc.T("没有可结束的未排除程序，系统与安全软件均已受到保护", "No eligible non-excluded programs to close. System and security software stayed protected."), false);
             }
             else if (manual && result.KillRequested && result.Processed == 0 && result.Terminated == 0 && result.TerminateFailed > 0)
             {
-                ShowToast("未能结束任何程序，部分程序权限不足或已被系统保护", true);
+                ShowToast(Loc.T("未能结束任何程序，部分程序权限不足或已被系统保护", "Could not close any program. Some need higher permissions or are protected by Windows."), true);
             }
             else if (manual && result.Processed == 0 && result.Failed == 0)
             {
-                ShowToast("当前没有可清理的后台进程，活跃与关键进程均已跳过", false);
+                ShowToast(Loc.T("当前没有可清理的后台进程，活跃与关键进程均已跳过", "No background processes to trim. Active and critical processes were skipped."), false);
             }
             else if (manual && result.Failed > 0 && result.Processed == 0)
             {
-                ShowToast("本次清理没有成功处理任何进程，可在设置中以管理员身份重启后重试", true);
+                ShowToast(Loc.T("本次清理没有成功处理任何进程，可在设置中以管理员身份重启后重试", "No process was handled. Try restarting as administrator from Settings."), true);
             }
 
             if (automatic && config.NotifyOnClean && !Visible && tray != null && !deepFailed)
@@ -643,9 +662,9 @@ namespace QingFengMem
                 {
                     if (result.FreedBytes > 0 || (result.KillRequested && result.Terminated > 0))
                     {
-                        string msg = "自动清理完成，释放了 " + FormatUtil.FormatBytes(result.FreedBytes) + " 内存";
-                        if (result.KillRequested) msg += "，结束 " + result.Terminated + " 个程序";
-                        msg += result.KillRequested ? "。" : "（清理 " + result.Processed + " 个后台进程）。";
+                        string msg = result.KillRequested
+                            ? Loc.F("自动清理完成，释放了 {0} 内存，结束 {1} 个程序。", "Auto clean finished: freed {0}, closed {1} program(s).", FormatUtil.FormatBytes(result.FreedBytes), result.Terminated)
+                            : Loc.F("自动清理完成，释放了 {0} 内存（清理 {1} 个后台进程）。", "Auto clean finished: freed {0} ({1} background processes trimmed).", FormatUtil.FormatBytes(result.FreedBytes), result.Processed);
                         tray.ShowBalloonTip(3200, "LI清", msg, ToolTipIcon.None);
                     }
                 }
@@ -661,13 +680,16 @@ namespace QingFengMem
             if (enabled) nextAutoLocal = DateTime.Now.AddMinutes(config.IntervalMinutes);
             ConfigStore.Save(config);
             UpdateTrayState();
-            if (!fromTray) ShowToast(enabled ? "自动清理已开启" : "自动清理已关闭", false);
+            if (!fromTray)
+                ShowToast(enabled ? Loc.T("自动清理已开启", "Auto clean turned on") : Loc.T("自动清理已关闭", "Auto clean turned off"), false);
             else if (tray != null)
             {
                 try
                 {
                     tray.ShowBalloonTip(2200, "LI清",
-                        enabled ? "自动清理已开启，每 " + config.IntervalMinutes + " 分钟执行一次。" : "自动清理已暂停。",
+                        enabled
+                            ? Loc.F("自动清理已开启，每 {0} 分钟执行一次。", "Auto clean turned on. Runs every {0} min.", config.IntervalMinutes)
+                            : Loc.T("自动清理已暂停。", "Auto clean paused."),
                         ToolTipIcon.None);
                 }
                 catch { }
@@ -721,6 +743,10 @@ namespace QingFengMem
             list.Add(new HitTarget("win.close", UiTheme.W - 46f, 0f, 46f, 38f));
             for (int i = 0; i < 3; i++)
                 list.Add(new HitTarget("nav." + i, 14f, 112f + i * 52f, 168f, 44f));
+            list.Add(new HitTarget("link.github", 14f, 306f, 168f, 44f));
+            list.Add(new HitTarget("link.qq", 14f, 358f, 168f, 44f));
+            list.Add(new HitTarget("lang.zh", 14f, 442f, 84f, 32f));
+            list.Add(new HitTarget("lang.en", 98f, 442f, 84f, 32f));
 
             if (page == 0)
             {
@@ -872,6 +898,43 @@ namespace QingFengMem
             }
         }
 
+        private void OpenExternalLink(string url, string label)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch
+            {
+                try { Clipboard.SetText(url); } catch { }
+                ShowToast(Loc.F("打开 {0} 失败，链接已复制", "Could not open {0}; link copied", label), true);
+            }
+        }
+
+        private void RefreshLanguageUi()
+        {
+            if (trayOpenItem != null) trayOpenItem.Text = Loc.T("打开主界面", "Open Window");
+            if (trayCleanItem != null) trayCleanItem.Text = Loc.T("立即清理", "Clean Now");
+            if (trayAutoItem != null) trayAutoItem.Text = Loc.T("自动清理", "Auto Clean");
+            if (trayExitItem != null) trayExitItem.Text = Loc.T("退出", "Exit");
+            if (exInput != null && exInput.IsHandleCreated) ApplyCueBanner();
+            UpdateTrayState();
+            hoverId = "";
+            pressedId = "";
+            Invalidate();
+        }
+
+        private void SetAppLanguage(string code)
+        {
+            string norm = Loc.NormalizeLanguage(code);
+            if (config.Language == norm) return;
+            config.Language = norm;
+            Loc.SetLanguage(norm);
+            SaveConfigQuietly();
+            RefreshLanguageUi();
+            ShowToast(Loc.T("已切换为中文", "Switched to English"), false);
+        }
+
         private void HandleClick(string id)
         {
             if (id == "win.min") { HideToTray(false); return; }
@@ -891,12 +954,16 @@ namespace QingFengMem
                 return;
             }
             if (id == "manage.exclusions") { SwitchPage(1); return; }
+            if (id == "link.github") { OpenExternalLink("https://github.com/LI2476", "GitHub"); return; }
+            if (id == "link.qq") { OpenExternalLink("https://user.qzone.qq.com/2476540341", Loc.T("QQ 主页", "QQ Profile")); return; }
+            if (id == "lang.zh") { SetAppLanguage("zh"); return; }
+            if (id == "lang.en") { SetAppLanguage("en"); return; }
 
             if (page == 1)
             {
                 if (id == "ex.add") { AddExclusionFromInput(); return; }
                 if (id == "ex.input.focus") { exInput.Focus(); return; }
-                if (id == "sug.refresh") { sugScroll = 0; RefreshSuggestions(); ShowToast("已刷新正在运行的程序", false); Invalidate(); return; }
+                if (id == "sug.refresh") { sugScroll = 0; RefreshSuggestions(); ShowToast(Loc.T("已刷新正在运行的程序", "Running programs refreshed"), false); Invalidate(); return; }
                 if (id == "sug.mode.0" || id == "sug.mode.1")
                 {
                     int newMode = id == "sug.mode.1" ? 1 : 0;
@@ -932,7 +999,7 @@ namespace QingFengMem
                         if (exScroll > max) exScroll = max;
                         SaveConfigQuietly();
                         RefreshSuggestions();
-                        ShowToast("已移出排除名单：" + name, false);
+                        ShowToast(Loc.F("已移出排除名单：{0}", "Removed from exclusions: {0}", name), false);
                         Invalidate();
                     }
                     return;
@@ -960,7 +1027,7 @@ namespace QingFengMem
                 {
                     config.MinimizeToTray = !config.MinimizeToTray;
                     SaveConfigQuietly();
-                    ShowToast(config.MinimizeToTray ? "关闭窗口时将最小化到托盘" : "关闭窗口时将直接退出程序", false);
+                    ShowToast(config.MinimizeToTray ? Loc.T("关闭窗口时将最小化到托盘", "Closing the window will minimize it to the tray") : Loc.T("关闭窗口时将直接退出程序", "Closing the window will exit the app"), false);
                     Invalidate();
                     return;
                 }
@@ -968,7 +1035,7 @@ namespace QingFengMem
                 {
                     config.NotifyOnClean = !config.NotifyOnClean;
                     SaveConfigQuietly();
-                    ShowToast(config.NotifyOnClean ? "后台清理完成后会发送通知" : "已关闭后台清理通知", false);
+                    ShowToast(config.NotifyOnClean ? Loc.T("后台清理完成后会发送通知", "A notification will appear after background cleaning") : Loc.T("已关闭后台清理通知", "Background cleaning notifications are off"), false);
                     Invalidate();
                     return;
                 }
