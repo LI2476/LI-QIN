@@ -134,13 +134,13 @@ namespace QingFengMem
         public static string DescribeDeepFailure(int status)
         {
             if (status == 0) return "";
-            if (status == -1) return "备用内存清理调用失败";
-            if (status == -2) return "未能启用深度清理所需的系统特权";
-            if (status == -3) return "需要管理员权限才能使用深度清理";
+            if (status == -1) return Loc.T("备用内存清理调用失败", "Standby cleanup call failed");
+            if (status == -2) return Loc.T("未能启用深度清理所需的系统特权", "The system privilege required for deep cleaning could not be enabled");
+            if (status == -3) return Loc.T("需要管理员权限才能使用深度清理", "Administrator privileges are required for deep cleaning");
             uint code = unchecked((uint)status);
             if (code == 0xC0000061u || code == 0xC0000022u)
-                return "当前环境未授予所需权限";
-            return "备用内存清理失败（错误码 0x" + code.ToString("X8") + "）";
+                return Loc.T("当前环境未授予所需权限", "The current environment did not grant the required permission");
+            return Loc.T("备用内存清理失败（错误码 0x", "Standby cleanup failed (error code 0x") + code.ToString("X8") + Loc.T("）", ")");
         }
 
         internal static TrimOutcome TrimPid(int pid)
@@ -208,7 +208,7 @@ namespace QingFengMem
             if (!Native.TryGetPhysicalMemory(out totalBefore, out availBefore))
             {
                 result.Failed = 1;
-                result.DeepCleanMessage = "读取系统内存状态失败";
+                result.DeepCleanMessage = Loc.T("读取系统内存状态失败", "Could not read system memory status");
                 sw.Stop();
                 result.DurationMs = sw.Elapsed.TotalMilliseconds;
                 return result;
@@ -239,7 +239,7 @@ namespace QingFengMem
             catch
             {
                 result.Failed = 1;
-                result.DeepCleanMessage = "枚举进程失败";
+                result.DeepCleanMessage = Loc.T("枚举进程失败", "Could not enumerate processes");
                 sw.Stop();
                 result.DurationMs = sw.Elapsed.TotalMilliseconds;
                 return result;
@@ -348,7 +348,7 @@ namespace QingFengMem
                 if (!options.IsAdministrator)
                 {
                     result.DeepCleanSucceeded = false;
-                    result.DeepCleanMessage = "深度清理需要管理员权限";
+                    result.DeepCleanMessage = Loc.T("深度清理需要管理员权限", "Deep cleaning requires administrator privileges");
                 }
                 else
                 {
@@ -360,7 +360,7 @@ namespace QingFengMem
                     else
                     {
                         result.DeepCleanSucceeded = false;
-                        result.DeepCleanMessage = "深度清理未生效：" + DescribeDeepFailure(status) + "，已完成标准清理";
+                        result.DeepCleanMessage = Loc.T("深度清理未生效：", "Deep clean did not take effect: ") + DescribeDeepFailure(status) + Loc.T("，已完成标准清理", ". Standard cleanup was completed instead");
                     }
                 }
             }

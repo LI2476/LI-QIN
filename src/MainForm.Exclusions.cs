@@ -42,7 +42,7 @@ namespace QingFengMem
             // Left card: manual exclusions.
             RectangleF left = R(224, 108, 380, 476);
             UiTheme.DrawCard(g, left, S(18), scale);
-            UiTheme.Text(g, "已排除的程序", UiTheme.Font(10.5f, FontStyle.Bold), UiTheme.Ink,
+            UiTheme.Text(g, Loc.T("已排除的程序", "Excluded programs"), UiTheme.Font(10.5f, FontStyle.Bold), UiTheme.Ink,
                 R(248, 124, 240, 24), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
             if (config.Exclusions.Count > 0)
             {
@@ -53,7 +53,7 @@ namespace QingFengMem
                 UiTheme.Text(g, cnt, UiTheme.Number(8.3f, FontStyle.Bold), UiTheme.AccentDark,
                     pill, UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
             }
-            UiTheme.Text(g, "加入名单后，这些程序永远不会被清理。", UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextMuted,
+            UiTheme.Text(g, Loc.T("加入名单后，这些程序永远不会被清理。", "Programs listed here are never trimmed or closed."), UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextMuted,
                 R(248, 147, 332, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
 
             // Input field background (the actual TextBox is a child control positioned above it).
@@ -66,12 +66,12 @@ namespace QingFengMem
             bool addHover = IsHover("ex.add");
             bool addPressed = IsPressed("ex.add");
             UiTheme.FillRound(g, addBtn, S(10), addPressed ? UiTheme.AccentPressed : (addHover ? UiTheme.AccentHover : UiTheme.Accent));
-            UiTheme.Text(g, "添加", UiTheme.Font(9.2f, FontStyle.Bold), Color.White, addBtn,
+            UiTheme.Text(g, Loc.T("添加", "Add"), UiTheme.Font(9.2f, FontStyle.Bold), Color.White, addBtn,
                 UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
 
-            UiTheme.Text(g, "程序名", UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextMuted,
+            UiTheme.Text(g, Loc.T("程序名", "Program"), UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextMuted,
                 R(252, 230, 120, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
-            UiTheme.Text(g, "操作", UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextMuted,
+            UiTheme.Text(g, Loc.T("操作", "Action"), UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextMuted,
                 R(500, 230, 72, 18), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
 
             // Clip list so rows never spill out of their region.
@@ -96,11 +96,11 @@ namespace QingFengMem
 
                     UiTheme.Text(g, name, UiTheme.Font(9.3f, FontStyle.Bold), UiTheme.Ink,
                         R(292, y + 4, 222, 20), UiTheme.Align.Left, UiTheme.VAlign.Middle, true);
-                    UiTheme.Text(g, "清理时自动跳过", UiTheme.Font(7.8f, FontStyle.Regular), UiTheme.TextMuted,
+                    UiTheme.Text(g, Loc.T("清理时自动跳过", "Skipped when cleaning"), UiTheme.Font(7.8f, FontStyle.Regular), UiTheme.TextMuted,
                         R(292, y + 22, 222, 15), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
 
                     string removeHit = "ex.remove." + idx;
-                    DrawSmallPillButton(g, new RectangleF(518, y + 8, 54, 26), "移除", removeHit,
+                    DrawSmallPillButton(g, new RectangleF(518, y + 8, 54, 26), Loc.T("移除", "Remove"), removeHit,
                         UiTheme.DangerSoft, Color.FromArgb(251, 218, 219), UiTheme.Danger);
                 }
                 g.Restore(state);
@@ -110,27 +110,28 @@ namespace QingFengMem
                 DrawExScrollbar(g);
 
             string hint = config.Exclusions.Count > ExVisibleRows
-                ? "共 " + config.Exclusions.Count + " 个  ·  滚轮滚动查看更多"
-                : "程序名不区分大小写，无需填写 .exe 后缀";
+                ? Loc.T("共 " + config.Exclusions.Count + " 个  ·  滚轮滚动查看更多",
+                        config.Exclusions.Count + " total · Scroll for more")
+                : Loc.T("程序名不区分大小写，无需填写 .exe 后缀", "Case-insensitive; the .exe suffix is optional");
             UiTheme.Text(g, hint, UiTheme.Font(8f, FontStyle.Regular), UiTheme.TextMuted,
                 R(248, 540, 332, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, true);
 
             // Right card: running processes.
             RectangleF right = R(620, 108, 312, 476);
             UiTheme.DrawCard(g, right, S(18), scale);
-            UiTheme.Text(g, "正在运行的程序", UiTheme.Font(10.5f, FontStyle.Bold), UiTheme.Ink,
+            UiTheme.Text(g, Loc.T("正在运行的程序", "Running programs"), UiTheme.Font(10.5f, FontStyle.Bold), UiTheme.Ink,
                 R(644, 124, 196, 24), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
 
             bool refreshHover = IsHover("sug.refresh");
             RectangleF refreshRect = R(848, 124, 60, 24);
             if (refreshHover || IsPressed("sug.refresh")) UiTheme.FillRound(g, refreshRect, S(12), UiTheme.AccentSoft);
-            UiTheme.Text(g, "刷新", UiTheme.Font(8.4f, FontStyle.Bold), refreshHover ? UiTheme.AccentDark : UiTheme.Accent,
+            UiTheme.Text(g, Loc.T("刷新", "Refresh"), UiTheme.Font(8.4f, FontStyle.Bold), refreshHover ? UiTheme.AccentDark : UiTheme.Accent,
                 refreshRect, UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
 
             // Two-view segmented tabs: flat task-manager style vs. folded-by-program style.
             RectangleF seg = R(644, 150, 264, 26);
             UiTheme.FillRound(g, seg, S(9), Color.FromArgb(238, 243, 246));
-            string[] tabLabels = new string[] { "任务管理器", "折叠分组" };
+            string[] tabLabels = new string[] { Loc.T("任务管理器", "Task Manager"), Loc.T("折叠分组", "Grouped") };
             for (int i = 0; i < 2; i++)
             {
                 bool selected = runMode == i;
@@ -145,8 +146,8 @@ namespace QingFengMem
                     cell, UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
             }
             string runHint = runMode == 0
-                ? "每个进程单独列出，滚轮查看全部"
-                : "同一程序折叠分组，点击箭头展开";
+                ? Loc.T("每个进程单独列出，滚轮查看全部", "One row per process · scroll to see all")
+                : Loc.T("同一程序折叠分组，点击箭头展开", "Grouped by program · click an arrow to expand");
             UiTheme.Text(g, runHint, UiTheme.Font(7.6f, FontStyle.Regular), UiTheme.TextMuted,
                 R(644, 178, 264, 16), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
 
@@ -156,9 +157,9 @@ namespace QingFengMem
                 using (SolidBrush b = new SolidBrush(UiTheme.AccentSoft))
                     g.FillEllipse(b, badge.X, badge.Y, badge.Width, badge.Height);
                 Icons.Check(g, R(767, 295, 18, 18), UiTheme.AccentDark);
-                UiTheme.Text(g, "暂时没有可显示的程序", UiTheme.Font(9.2f, FontStyle.Bold), UiTheme.Ink,
+                UiTheme.Text(g, Loc.T("暂时没有可显示的程序", "No programs to show"), UiTheme.Font(9.2f, FontStyle.Bold), UiTheme.Ink,
                     R(648, 332, 256, 22), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
-                UiTheme.Text(g, "稍后点击「刷新」，或在上方手动输入", UiTheme.Font(8.1f, FontStyle.Regular), UiTheme.TextMuted,
+                UiTheme.Text(g, Loc.T("稍后点击「刷新」，或在上方手动输入", "Click Refresh later or type a name above"), UiTheme.Font(8.1f, FontStyle.Regular), UiTheme.TextMuted,
                     R(648, 354, 256, 18), UiTheme.Align.Center, UiTheme.VAlign.Middle, true);
             }
             else
@@ -189,7 +190,7 @@ namespace QingFengMem
                         UiTheme.Text(g, info.Name, UiTheme.Font(8.9f, FontStyle.Bold), UiTheme.Ink,
                             R(textX, y + 2, nameW, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, true);
                         DrawCategoryChip(g, chipX, y + 21, info.Category);
-                        UiTheme.Text(g, info.ProcessCount + " 个进程 · " + FormatUtil.FormatBytes(info.WorkingSetBytes),
+                        UiTheme.Text(g, info.ProcessCount + Loc.T(" 个进程 · ", " procs · ") + FormatUtil.FormatBytes(info.WorkingSetBytes),
                             UiTheme.Font(7.3f, FontStyle.Regular), UiTheme.TextMuted,
                             R(infoX, y + 21, infoW, 15), UiTheme.Align.Left, UiTheme.VAlign.Middle, true);
                         DrawAppIcon(g, iconX, y + 5, 26, info.Name, info.ExecutablePath);
@@ -218,19 +219,19 @@ namespace QingFengMem
                     Color bg, fg;
                     if (info.IsProtected)
                     {
-                        btnText = "受保护";
+                        btnText = Loc.T("受保护", "Protected");
                         bg = Color.FromArgb(238, 242, 244);
                         fg = UiTheme.TextMuted;
                     }
                     else if (info.IsExcluded)
                     {
-                        btnText = "已排除";
+                        btnText = Loc.T("已排除", "Excluded");
                         bg = UiTheme.AccentSoft;
                         fg = UiTheme.AccentDark;
                     }
                     else
                     {
-                        btnText = "+ 排除";
+                        btnText = Loc.T("+ 排除", "Exclude");
                         bool pressed = IsPressed(addHit);
                         bg = pressed ? UiTheme.AccentPressed : (rowAddHover ? UiTheme.Accent : UiTheme.AccentSoft);
                         fg = rowAddHover || pressed ? Color.White : UiTheme.AccentDark;
@@ -243,7 +244,9 @@ namespace QingFengMem
                 if (displayRows.Count > SugVisibleRows) DrawSugScrollbar(g);
             }
 
-            string footer = runMode == 0 ? "按内存占用排序" : "按程序总内存排序";
+            string footer = runMode == 0
+                ? Loc.T("按内存占用排序", "Sorted by memory")
+                : Loc.T("按程序总内存排序", "Sorted by group memory");
             if (displayRows.Count > 0)
             {
                 if (displayRows.Count > SugVisibleRows)
@@ -254,15 +257,17 @@ namespace QingFengMem
                 }
                 else
                 {
-                    footer += " · 共 " + displayRows.Count + " 个";
+                    footer += Loc.T(" · 共 " + displayRows.Count + " 个", " · " + displayRows.Count + " total");
                 }
             }
             UiTheme.Text(g, footer, UiTheme.Font(8f, FontStyle.Regular), UiTheme.TextMuted,
                 R(644, 546, 264, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, true);
 
             string protectHint = config.KillNonExcluded
-                ? "系统程序、安全软件、关键进程始终受保护；非排除的普通程序会被结束。"
-                : "系统关键进程、前台程序与最近使用过的程序始终受保护，无需手动添加。";
+                ? Loc.T("系统程序、安全软件、关键进程始终受保护；非排除的普通程序会被结束。",
+                        "System programs, security software and critical processes stay protected; non-excluded normal programs will be closed.")
+                : Loc.T("系统关键进程、前台程序与最近使用过的程序始终受保护，无需手动添加。",
+                        "Critical system processes, foreground programs and recently used programs are always protected automatically.");
             UiTheme.Text(g, protectHint, UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextMuted,
                 R(224, 598, 708, 18), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
         }
@@ -319,11 +324,11 @@ namespace QingFengMem
             using (SolidBrush b = new SolidBrush(UiTheme.AccentSoft))
                 g.FillEllipse(b, S(cx - 27), S(284), S(54), S(54));
             Icons.ListIcon(g, R(cx - 12, 299, 24, 24), UiTheme.AccentDark);
-            UiTheme.Text(g, "还没有手动排除的程序", UiTheme.Font(10f, FontStyle.Bold), UiTheme.Ink,
+            UiTheme.Text(g, Loc.T("还没有手动排除的程序", "No manual exclusions yet"), UiTheme.Font(10f, FontStyle.Bold), UiTheme.Ink,
                 R(252, 352, 324, 22), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
-            UiTheme.Text(g, "在上方输入程序名，或从右侧列表点击「+ 排除」", UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextSecondary,
+            UiTheme.Text(g, Loc.T("在上方输入程序名，或从右侧列表点击「+ 排除」", "Type a name above or click Exclude on the right"), UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextSecondary,
                 R(252, 377, 324, 18), UiTheme.Align.Center, UiTheme.VAlign.Middle, true);
-            UiTheme.Text(g, "系统程序、安全软件与关键进程已自动受保护。", UiTheme.Font(8f, FontStyle.Regular), UiTheme.TextMuted,
+            UiTheme.Text(g, Loc.T("系统程序、安全软件与关键进程已自动受保护。", "System, security and critical processes stay protected."), UiTheme.Font(8f, FontStyle.Regular), UiTheme.TextMuted,
                 R(252, 397, 324, 18), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
         }
 
@@ -618,20 +623,20 @@ namespace QingFengMem
             string normalized = ProcessPolicy.NormalizeExclusion(raw);
             if (normalized.Length == 0)
             {
-                if (raw != null && raw.Trim().Length > 0) ShowToast("程序名格式不正确，例如 chrome 或 chrome.exe", true);
-                else ShowToast("请输入程序名，例如 chrome", true);
+                if (raw != null && raw.Trim().Length > 0) ShowToast(Loc.T("程序名格式不正确，例如 chrome 或 chrome.exe", "Invalid program name. Try chrome or chrome.exe"), true);
+                else ShowToast(Loc.T("请输入程序名，例如 chrome", "Enter a program name, for example chrome"), true);
                 return;
             }
             if (ProcessPolicy.IsAlwaysProtected(normalized))
             {
-                ShowToast("该程序属于系统关键进程，已自动保护，无需加入排除名单", false);
+                ShowToast(Loc.T("该程序属于系统关键进程，已自动保护，无需加入排除名单", "This is a critical system program and is already protected; no need to exclude it"), false);
                 exInput.Text = "";
                 Invalidate();
                 return;
             }
             if (config.HasExclusion(normalized))
             {
-                ShowToast("该程序已在排除名单中", true);
+                ShowToast(Loc.T("该程序已在排除名单中", "This program is already on the exclusion list"), true);
                 return;
             }
             config.AddExclusion(normalized);
@@ -640,7 +645,7 @@ namespace QingFengMem
             int max = Math.Max(0, config.Exclusions.Count - ExVisibleRows);
             exScroll = max;
             RefreshSuggestions();
-            ShowToast("已加入排除名单：" + normalized, false);
+            ShowToast(Loc.T("已加入排除名单：", "Added to exclusions: ") + normalized, false);
             Invalidate();
             exInput.Focus();
         }
@@ -651,12 +656,12 @@ namespace QingFengMem
             RunningRow row = displayRows[idx];
             if (row.IsProtected)
             {
-                ShowToast("该程序属于系统关键进程，已自动保护", false);
+                ShowToast(Loc.T("该程序属于系统关键进程，已自动保护", "This is a critical system program and is already protected"), false);
                 return;
             }
             if (row.IsExcluded)
             {
-                ShowToast("该程序已在排除名单中", false);
+                ShowToast(Loc.T("该程序已在排除名单中", "This program is already on the exclusion list"), false);
                 return;
             }
             string name = row.IsGroup ? row.GroupKey : row.Name;
@@ -664,12 +669,12 @@ namespace QingFengMem
             if (normalized.Length == 0) return;
             if (ProcessPolicy.IsAlwaysProtected(normalized))
             {
-                ShowToast("该程序属于系统关键进程，已自动保护", false);
+                ShowToast(Loc.T("该程序属于系统关键进程，已自动保护", "This is a critical system program and is already protected"), false);
                 return;
             }
             if (config.HasExclusion(normalized))
             {
-                ShowToast("该程序已在排除名单中", true);
+                ShowToast(Loc.T("该程序已在排除名单中", "This program is already on the exclusion list"), true);
                 RefreshSuggestions();
                 Invalidate();
                 return;
@@ -679,7 +684,7 @@ namespace QingFengMem
             int max = Math.Max(0, config.Exclusions.Count - ExVisibleRows);
             exScroll = max;
             RefreshSuggestions();
-            ShowToast("已排除：" + normalized + "，清理时会自动跳过", false);
+            ShowToast(Loc.T("已排除：", "Excluded: ") + normalized + Loc.T("，清理时会自动跳过", "; it will be skipped during cleaning") , false);
             Invalidate();
         }
     }

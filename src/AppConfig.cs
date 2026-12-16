@@ -18,6 +18,7 @@ namespace QingFengMem
         public bool MinimizeToTray = true;
         public bool NotifyOnClean = true;
         public bool KillNonExcluded = false;
+        public string Language = "zh";
         public List<string> Exclusions = new List<string>();
 
         public bool HasLastClean = false;
@@ -196,6 +197,8 @@ namespace QingFengMem
                 config.MinimizeToTray = ReadBool(map, "MinimizeToTray", true);
                 config.NotifyOnClean = ReadBool(map, "NotifyOnClean", true);
                 config.KillNonExcluded = ReadBool(map, "KillNonExcluded", false);
+                string lang;
+                config.Language = map.TryGetValue("Language", out lang) ? Loc.NormalizeLanguage(lang) : "zh";
 
                 string ex;
                 if (map.TryGetValue("Exclusions", out ex) && !string.IsNullOrEmpty(ex))
@@ -277,6 +280,7 @@ namespace QingFengMem
                 sb.AppendLine("MinimizeToTray=" + (config.MinimizeToTray ? "true" : "false"));
                 sb.AppendLine("NotifyOnClean=" + (config.NotifyOnClean ? "true" : "false"));
                 sb.AppendLine("KillNonExcluded=" + (config.KillNonExcluded ? "true" : "false"));
+                sb.AppendLine("Language=" + Loc.NormalizeLanguage(config.Language));
                 sb.AppendLine("Exclusions=" + string.Join("|", config.Exclusions.ToArray()));
                 sb.AppendLine("LastCleanUtcTicks=" + (config.HasLastClean ? config.LastCleanUtc.Ticks : 0).ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine("LastCleanFreedBytes=" + config.LastCleanFreedBytes.ToString(CultureInfo.InvariantCulture));
@@ -601,9 +605,9 @@ namespace QingFengMem
         public static string FormatWhenLocal(DateTime local)
         {
             DateTime today = DateTime.Today;
-            if (local.Date == today) return "今天 " + local.ToString("HH:mm", CultureInfo.InvariantCulture);
-            if (local.Date == today.AddDays(-1)) return "昨天 " + local.ToString("HH:mm", CultureInfo.InvariantCulture);
-            if (local.Date == today.AddDays(1)) return "明天 " + local.ToString("HH:mm", CultureInfo.InvariantCulture);
+            if (local.Date == today) return Loc.T("今天 ", "Today ") + local.ToString("HH:mm", CultureInfo.InvariantCulture);
+            if (local.Date == today.AddDays(-1)) return Loc.T("昨天 ", "Yesterday ") + local.ToString("HH:mm", CultureInfo.InvariantCulture);
+            if (local.Date == today.AddDays(1)) return Loc.T("明天 ", "Tomorrow ") + local.ToString("HH:mm", CultureInfo.InvariantCulture);
             return local.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture);
         }
     }

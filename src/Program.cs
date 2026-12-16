@@ -79,7 +79,7 @@ namespace QingFengMem
                     try
                     {
                         MessageBox.Show(
-                            "程序遇到意外错误：\n" + e.Exception.Message + "\n\n请重新打开程序后重试。",
+                            Loc.T("程序遇到意外错误：\n", "An unexpected error occurred:\n") + e.Exception.Message + "\n\n" + Loc.T("请重新打开程序后重试。", "Please reopen the program and try again."),
                             "LI清", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                     catch { }

@@ -20,9 +20,9 @@ namespace QingFengMem
             RectangleF card = R(224, 104, 318, 336);
             UiTheme.DrawCard(g, card, S(18), scale);
 
-            UiTheme.Text(g, "物理内存", UiTheme.Font(10.5f, FontStyle.Bold), UiTheme.Ink,
+            UiTheme.Text(g, Loc.T("物理内存", "Physical Memory"), UiTheme.Font(10.5f, FontStyle.Bold), UiTheme.Ink,
                 R(248, 122, 180, 22), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
-            UiTheme.Text(g, "实时更新", UiTheme.Font(8.3f, FontStyle.Regular), UiTheme.TextMuted,
+            UiTheme.Text(g, Loc.T("实时更新", "Live"), UiTheme.Font(8.3f, FontStyle.Regular), UiTheme.TextMuted,
                 R(224 + 318 - 24 - 80, 122, 80, 22), UiTheme.Align.Right, UiTheme.VAlign.Middle, false);
 
             double pct = 0.0;
@@ -65,22 +65,22 @@ namespace QingFengMem
             string bigText = memoryAvailable ? Math.Round(pct).ToString("0") + "%" : "--";
             UiTheme.Text(g, bigText, UiTheme.Number(34f, FontStyle.Bold), UiTheme.Ink,
                 R(224, 240, 318, 54), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
-            UiTheme.Text(g, "内存占用", UiTheme.Font(8.8f, FontStyle.Regular), UiTheme.TextSecondary,
+            UiTheme.Text(g, Loc.T("内存占用", "Memory in use"), UiTheme.Font(8.8f, FontStyle.Regular), UiTheme.TextSecondary,
                 R(224, 288, 318, 20), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
 
             if (memoryAvailable)
             {
-                string legend = "已用 " + FormatUtil.FormatGaugeGb(used) + "   ·   可用 " + FormatUtil.FormatGaugeGb(availBytes);
+                string legend = Loc.F("已用 {0}   ·   可用 {1}", "Used {0}   ·   Available {1}", FormatUtil.FormatGaugeGb(used), FormatUtil.FormatGaugeGb(availBytes));
                 UiTheme.Text(g, legend, UiTheme.Font(8.9f, FontStyle.Regular), UiTheme.TextSecondary,
                     R(236, 382, 294, 20), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
-                UiTheme.Text(g, "总内存 " + FormatUtil.FormatGaugeGb(totalBytes), UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextMuted,
+                UiTheme.Text(g, Loc.F("总内存 {0}", "Total {0}", FormatUtil.FormatGaugeGb(totalBytes)), UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextMuted,
                     R(236, 402, 294, 18), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
             }
             else
             {
-                UiTheme.Text(g, "暂时读取不到内存信息", UiTheme.Font(8.9f, FontStyle.Regular), UiTheme.TextSecondary,
+                UiTheme.Text(g, Loc.T("暂时读取不到内存信息", "Memory info unavailable"), UiTheme.Font(8.9f, FontStyle.Regular), UiTheme.TextSecondary,
                     R(236, 382, 294, 20), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
-                UiTheme.Text(g, "稍后会自动重试", UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextMuted,
+                UiTheme.Text(g, Loc.T("稍后会自动重试", "Retrying shortly"), UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextMuted,
                     R(236, 402, 294, 18), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
             }
         }
@@ -90,47 +90,47 @@ namespace QingFengMem
             RectangleF card = R(558, 104, 374, 160);
             UiTheme.DrawCard(g, card, S(18), scale);
 
-            UiTheme.Text(g, "上次清理", UiTheme.Font(10.5f, FontStyle.Bold), UiTheme.Ink,
+            UiTheme.Text(g, Loc.T("上次清理", "Last Clean"), UiTheme.Font(10.5f, FontStyle.Bold), UiTheme.Ink,
                 R(582, 122, 160, 22), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
-            string when = config.HasLastClean ? FormatUtil.FormatWhen(config.LastCleanUtc) : "暂无记录";
+            string when = config.HasLastClean ? FormatUtil.FormatWhen(config.LastCleanUtc) : Loc.T("暂无记录", "No record yet");
             UiTheme.Text(g, when, UiTheme.Font(8.5f, FontStyle.Regular), UiTheme.TextMuted,
                 R(760, 122, 148, 22), UiTheme.Align.Right, UiTheme.VAlign.Middle, false);
 
             if (config.HasLastClean)
             {
-                UiTheme.Text(g, "释放 " + FormatUtil.FormatBytes(config.LastCleanFreedBytes),
+                UiTheme.Text(g, Loc.T("释放 ", "Freed ") + FormatUtil.FormatBytes(config.LastCleanFreedBytes),
                     UiTheme.Font(23f, FontStyle.Bold), UiTheme.AccentDark,
                     R(582, 144, 300, 42), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
-                string details = "清理 " + config.LastCleanProcessed + " 个进程  ·  跳过 " + config.LastCleanSkipped + " 个";
+                string details = Loc.F("清理 {0} 个进程  ·  跳过 {1} 个", "Trimmed {0}  ·  Skipped {1}", config.LastCleanProcessed, config.LastCleanSkipped);
                 if (config.LastCleanTerminated > 0)
-                    details += "  ·  结束 " + config.LastCleanTerminated + " 个程序";
+                    details += Loc.F("  ·  结束 {0} 个程序", "  ·  Closed {0} programs", config.LastCleanTerminated);
                 UiTheme.Text(g, details, UiTheme.Font(8.4f, FontStyle.Regular), UiTheme.TextSecondary,
                     R(582, 186, 334, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
             }
             else
             {
-                UiTheme.Text(g, "尚未清理", UiTheme.Font(23f, FontStyle.Bold), UiTheme.Ink,
+                UiTheme.Text(g, Loc.T("尚未清理", "Not cleaned yet"), UiTheme.Font(23f, FontStyle.Bold), UiTheme.Ink,
                     R(582, 144, 300, 42), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
-                UiTheme.Text(g, "点击右侧按钮，释放空闲内存", UiTheme.Font(8.6f, FontStyle.Regular), UiTheme.TextSecondary,
+                UiTheme.Text(g, Loc.T("点击右侧按钮，释放空闲内存", "Click the button to free idle memory"), UiTheme.Font(8.6f, FontStyle.Regular), UiTheme.TextSecondary,
                     R(582, 186, 300, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
             }
 
             if (config.DeepClean)
             {
-                UiTheme.Text(g, "深度清理已开启", UiTheme.Font(8.2f, FontStyle.Bold), UiTheme.AccentDark,
+                UiTheme.Text(g, Loc.T("深度清理已开启", "Deep clean is on"), UiTheme.Font(8.2f, FontStyle.Bold), UiTheme.AccentDark,
                     R(582, 209, 190, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
-                UiTheme.Text(g, config.KillNonExcluded ? "同时结束未排除程序" : "同时释放备用内存缓存",
+                UiTheme.Text(g, config.KillNonExcluded ? Loc.T("同时结束未排除程序", "Also closes non-excluded apps") : Loc.T("同时释放备用内存缓存", "Clears standby cache too"),
                     UiTheme.Font(7.9f, FontStyle.Regular), UiTheme.TextMuted,
                     R(582, 226, 190, 16), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
             }
             else
             {
-                UiTheme.Text(g, config.KillNonExcluded ? "结束未排除程序，关键程序受保护" : "自动跳过活跃与关键进程",
+                UiTheme.Text(g, config.KillNonExcluded ? Loc.T("结束未排除程序，关键程序受保护", "Closes non-excluded apps safely") : Loc.T("自动跳过活跃与关键进程", "Active and critical apps skipped"),
                     UiTheme.Font(config.KillNonExcluded ? 7.7f : 8.1f, FontStyle.Regular), UiTheme.TextMuted,
                     R(582, 211, 194, 24), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
             }
 
-            DrawPrimaryButton(g, new RectangleF(782, 214, 126, 36), cleaning ? "清理中…" : "立即清理",
+            DrawPrimaryButton(g, new RectangleF(782, 214, 126, 36), cleaning ? Loc.T("清理中…", "Cleaning...") : Loc.T("立即清理", "Clean Now"),
                 "clean.now", !cleaning, cleaning);
         }
 
@@ -139,14 +139,14 @@ namespace QingFengMem
             RectangleF card = R(558, 280, 374, 160);
             UiTheme.DrawCard(g, card, S(18), scale);
 
-            UiTheme.Text(g, "自动清理", UiTheme.Font(10.5f, FontStyle.Bold), UiTheme.Ink,
+            UiTheme.Text(g, Loc.T("自动清理", "Auto Clean"), UiTheme.Font(10.5f, FontStyle.Bold), UiTheme.Ink,
                 R(582, 298, 160, 22), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
             DrawToggle(g, 862, 295, config.AutoClean, true, IsHover("auto.toggle"));
 
             string desc;
-            if (cleaning) desc = "正在清理后台内存…";
-            else if (config.AutoClean) desc = "每 " + config.IntervalMinutes + " 分钟自动释放后台内存";
-            else desc = "开启后将在后台定时清理内存";
+            if (cleaning) desc = Loc.T("正在清理后台内存…", "Cleaning background memory...");
+            else if (config.AutoClean) desc = Loc.F("每 {0} 分钟自动释放后台内存", "Frees idle memory every {0} min", config.IntervalMinutes);
+            else desc = Loc.T("开启后将在后台定时清理内存", "Turn on to clean memory automatically in the background");
             UiTheme.Text(g, desc, UiTheme.Font(8.5f, FontStyle.Regular), cleaning ? UiTheme.AccentDark : UiTheme.TextSecondary,
                 R(582, 322, 270, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
 
@@ -171,18 +171,18 @@ namespace QingFengMem
                     UiTheme.FillRound(g, inner, S(8), Color.FromArgb(227, 236, 239));
                 }
                 Color tc = selected ? Color.White : (hover ? UiTheme.Ink : UiTheme.TextSecondary);
-                UiTheme.Text(g, mins[i] + " 分钟", UiTheme.Font(8.6f, selected ? FontStyle.Bold : FontStyle.Regular), tc,
+                UiTheme.Text(g, Loc.F("{0} 分钟", "{0} min", mins[i]), UiTheme.Font(8.6f, selected ? FontStyle.Bold : FontStyle.Regular), tc,
                     cell, UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
             }
 
             string nextText;
-            if (!config.AutoClean) nextText = "自动清理已暂停，打开右上角开关即可启用";
-            else if (cleaning) nextText = "正在清理，完成后重新计时";
+            if (!config.AutoClean) nextText = Loc.T("自动清理已暂停，打开右上角开关即可启用", "Auto clean is paused. Use the switch above to enable it.");
+            else if (cleaning) nextText = Loc.T("正在清理，完成后重新计时", "Cleaning... timer restarts when done");
             else
             {
                 int remain = (int)Math.Ceiling((nextAutoLocal - DateTime.Now).TotalMinutes);
                 if (remain < 1) remain = 1;
-                nextText = "下次清理：" + FormatUtil.FormatWhenLocal(nextAutoLocal) + "  ·  约 " + remain + " 分钟后";
+                nextText = Loc.F("下次清理：{0}  ·  约 {1} 分钟后", "Next clean: {0}  ·  in about {1} min", FormatUtil.FormatWhenLocal(nextAutoLocal), remain);
             }
             UiTheme.Text(g, nextText, UiTheme.Font(8.3f, FontStyle.Regular),
                 config.AutoClean ? UiTheme.TextSecondary : UiTheme.TextMuted,
@@ -194,14 +194,14 @@ namespace QingFengMem
             RectangleF card = R(224, 456, 708, 128);
             UiTheme.DrawCard(g, card, S(18), scale);
 
-            UiTheme.Text(g, "自动保护", UiTheme.Font(10.5f, FontStyle.Bold), UiTheme.Ink,
+            UiTheme.Text(g, Loc.T("自动保护", "Automatic Protection"), UiTheme.Font(10.5f, FontStyle.Bold), UiTheme.Ink,
                 R(248, 470, 220, 22), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
 
             // "管理名单" link pill.
             RectangleF link = R(824, 466, 84, 28);
             if (IsHover("manage.exclusions") || IsPressed("manage.exclusions"))
                 UiTheme.FillRound(g, link, S(14), UiTheme.AccentSoft);
-            UiTheme.Text(g, "管理名单", UiTheme.Font(8.6f, FontStyle.Bold), UiTheme.AccentDark,
+            UiTheme.Text(g, Loc.T("管理名单", "Manage"), UiTheme.Font(8.6f, FontStyle.Bold), UiTheme.AccentDark,
                 R(834, 466, 52, 28), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
             Icons.ArrowRight(g, R(884, 473, 14, 14), UiTheme.AccentDark);
 
@@ -211,9 +211,9 @@ namespace QingFengMem
                 g.DrawLine(divider, S(692), S(512), S(692), S(552));
             }
 
-            DrawProtectionItem(g, 248, 518, 1, "关键系统进程", "核心服务与安全软件");
-            DrawProtectionItem(g, 470, 518, 2, "活跃程序", "前台与刚用过的程序");
-            DrawProtectionItem(g, 692, 518, 3, "手动排除名单", "已排除 " + config.Exclusions.Count + " 个程序");
+            DrawProtectionItem(g, 248, 518, 1, Loc.T("关键系统进程", "Critical system processes"), Loc.T("核心服务与安全软件", "Core services & security apps"));
+            DrawProtectionItem(g, 470, 518, 2, Loc.T("活跃程序", "Active apps"), Loc.T("前台与刚用过的程序", "Foreground & recent apps"));
+            DrawProtectionItem(g, 692, 518, 3, Loc.T("手动排除名单", "Manual exclusions"), Loc.F("已排除 {0} 个程序", "{0} program(s) excluded", config.Exclusions.Count));
         }
 
         private void DrawProtectionItem(Graphics g, float x, float y, int iconKind, string title, string desc)
@@ -236,8 +236,8 @@ namespace QingFengMem
         {
             Font f = UiTheme.Font(8.3f, FontStyle.Regular);
             string text = config.KillNonExcluded
-                ? "清理时会结束未排除的普通程序，系统与安全软件始终受保护"
-                : "仅释放空闲内存，不会结束任何进程";
+                ? Loc.T("清理时会结束未排除的普通程序，系统与安全软件始终受保护", "Cleaning closes non-excluded user programs; system and security apps stay protected")
+                : Loc.T("仅释放空闲内存，不会结束任何进程", "Only trims idle memory; no processes are closed");
             float tw = UiTheme.MeasureWidth(g, text, f);
             float centerX = S(224 + 708 / 2f);
             float fy = S(598);

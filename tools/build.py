@@ -38,7 +38,7 @@ def run_tests() -> int:
     out_exe = ROOT / "tests" / "RunTests.exe"
     engine_sources = [
         ROOT / "src" / name
-        for name in ("AppConfig.cs", "ProcessPolicy.cs", "Cleaner.cs", "Native.cs")
+        for name in ("AppConfig.cs", "Loc.cs", "ProcessPolicy.cs", "Cleaner.cs", "Native.cs")
     ]
     cmd = [
         str(CSC), "/nologo", "/target:exe", "/optimize+", "/codepage:65001", "/nowarn:0649",
@@ -71,11 +71,14 @@ def main() -> None:
     readme = ROOT / "使用说明.txt"
     if readme.exists():
         shutil.copy2(readme, RELEASE_DIR / "使用说明.txt")
-    zip_path = ROOT / "dist" / "LI清_v1.3.0.zip"
+    report = ROOT / "交付报告_中英.md"
+    if report.exists():
+        shutil.copy2(report, RELEASE_DIR / "交付报告_中英.md")
+    zip_path = ROOT / "dist" / "LI清_v1.4.2.zip"
     if zip_path.exists():
         zip_path.unlink()
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        for name in [EXE_NAME, "使用说明.txt"]:
+        for name in [EXE_NAME, "使用说明.txt", "交付报告_中英.md"]:
             p = RELEASE_DIR / name
             if p.exists():
                 zf.write(p, "LI清/" + name)
