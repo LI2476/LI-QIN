@@ -66,7 +66,7 @@ namespace QingFengMem
             bool addHover = IsHover("ex.add");
             bool addPressed = IsPressed("ex.add");
             UiTheme.FillRound(g, addBtn, S(10), addPressed ? UiTheme.AccentPressed : (addHover ? UiTheme.AccentHover : UiTheme.Accent));
-            UiTheme.Text(g, Loc.T("添加", "Add"), UiTheme.Font(9.2f, FontStyle.Bold), Color.White, addBtn,
+            UiTheme.Text(g, Loc.T("添加", "Add"), UiTheme.Font(9.2f, FontStyle.Bold), UiTheme.OnAccent, addBtn,
                 UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
 
             UiTheme.Text(g, Loc.T("程序名", "Program"), UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextMuted,
@@ -91,7 +91,7 @@ namespace QingFengMem
                     float y = ExListTop + row * ExRowHeight;
                     string name = config.Exclusions[idx];
                     RectangleF rowRect = R(248, y, 332, 42);
-                    UiTheme.FillRound(g, rowRect, S(10), Color.FromArgb(248, 250, 251));
+                    UiTheme.FillRound(g, rowRect, S(10), UiTheme.RowBg);
                     DrawAppIcon(g, 256, y + 7, 28, name, "");
 
                     UiTheme.Text(g, name, UiTheme.Font(9.3f, FontStyle.Bold), UiTheme.Ink,
@@ -101,7 +101,7 @@ namespace QingFengMem
 
                     string removeHit = "ex.remove." + idx;
                     DrawSmallPillButton(g, new RectangleF(518, y + 8, 54, 26), Loc.T("移除", "Remove"), removeHit,
-                        UiTheme.DangerSoft, Color.FromArgb(251, 218, 219), UiTheme.Danger);
+                        UiTheme.DangerSoft, UiTheme.DangerBorder, UiTheme.Danger);
                 }
                 g.Restore(state);
             }
@@ -130,7 +130,7 @@ namespace QingFengMem
 
             // Two-view segmented tabs: flat task-manager style vs. folded-by-program style.
             RectangleF seg = R(644, 150, 264, 26);
-            UiTheme.FillRound(g, seg, S(9), Color.FromArgb(238, 243, 246));
+            UiTheme.FillRound(g, seg, S(9), UiTheme.SegBg);
             string[] tabLabels = new string[] { Loc.T("任务管理器", "Task Manager"), Loc.T("折叠分组", "Grouped") };
             for (int i = 0; i < 2; i++)
             {
@@ -140,8 +140,8 @@ namespace QingFengMem
                 RectangleF cell = R(644 + i * 132, 150, 132, 26);
                 RectangleF inner = new RectangleF(cell.X + S(2), cell.Y + S(2), cell.Width - S(4), cell.Height - S(4));
                 if (selected) UiTheme.FillRound(g, inner, S(7), UiTheme.Accent);
-                else if (tabHover) UiTheme.FillRound(g, inner, S(7), Color.FromArgb(227, 236, 239));
-                Color tabColor = selected ? Color.White : (tabHover ? UiTheme.Ink : UiTheme.TextSecondary);
+                else if (tabHover) UiTheme.FillRound(g, inner, S(7), UiTheme.SegHover);
+                Color tabColor = selected ? UiTheme.OnAccent : (tabHover ? UiTheme.Ink : UiTheme.TextSecondary);
                 UiTheme.Text(g, tabLabels[i], UiTheme.Font(8.3f, selected ? FontStyle.Bold : FontStyle.Regular), tabColor,
                     cell, UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
             }
@@ -180,7 +180,7 @@ namespace QingFengMem
                     bool rowHover = rowAddHover || rowToggleHover;
                     RectangleF rowRect = R(644, y + 1, 264, 39);
                     if (rowHover) UiTheme.FillRound(g, rowRect, S(10), UiTheme.RowHover);
-                    else if (info.IsGroup) UiTheme.FillRound(g, rowRect, S(10), Color.FromArgb(247, 250, 251));
+                    else if (info.IsGroup) UiTheme.FillRound(g, rowRect, S(10), UiTheme.RowAlt);
 
                     float iconX, textX, nameW, chipX, infoX, infoW;
                     if (info.IsGroup)
@@ -220,7 +220,7 @@ namespace QingFengMem
                     if (info.IsProtected)
                     {
                         btnText = Loc.T("受保护", "Protected");
-                        bg = Color.FromArgb(238, 242, 244);
+                        bg = UiTheme.DisabledBg;
                         fg = UiTheme.TextMuted;
                     }
                     else if (info.IsExcluded)
@@ -234,7 +234,7 @@ namespace QingFengMem
                         btnText = Loc.T("+ 排除", "Exclude");
                         bool pressed = IsPressed(addHit);
                         bg = pressed ? UiTheme.AccentPressed : (rowAddHover ? UiTheme.Accent : UiTheme.AccentSoft);
-                        fg = rowAddHover || pressed ? Color.White : UiTheme.AccentDark;
+                        fg = rowAddHover || pressed ? UiTheme.OnAccent : UiTheme.AccentDark;
                     }
                     UiTheme.FillRound(g, btn, S(13), bg);
                     UiTheme.Text(g, btnText, UiTheme.Font(8.1f, FontStyle.Bold), fg,
@@ -301,16 +301,33 @@ namespace QingFengMem
         private void DrawCategoryChip(Graphics g, float x, float y, ProcessCategory category)
         {
             Color bg, fg;
-            switch (category)
+            if (UiTheme.IsDark)
             {
-                case ProcessCategory.Security:
-                    bg = Color.FromArgb(253, 235, 236); fg = Color.FromArgb(190, 58, 68); break;
-                case ProcessCategory.System:
-                    bg = Color.FromArgb(231, 238, 245); fg = Color.FromArgb(77, 105, 131); break;
-                case ProcessCategory.Background:
-                    bg = Color.FromArgb(240, 237, 252); fg = Color.FromArgb(106, 84, 192); break;
-                default:
-                    bg = Color.FromArgb(224, 245, 238); fg = Color.FromArgb(12, 122, 98); break;
+                switch (category)
+                {
+                    case ProcessCategory.Security:
+                        bg = Color.FromArgb(70, 210, 70, 78); fg = Color.FromArgb(255, 176, 180); break;
+                    case ProcessCategory.System:
+                        bg = Color.FromArgb(70, 112, 142, 172); fg = Color.FromArgb(198, 220, 238); break;
+                    case ProcessCategory.Background:
+                        bg = Color.FromArgb(70, 138, 108, 230); fg = Color.FromArgb(214, 198, 255); break;
+                    default:
+                        bg = Color.FromArgb(64, 40, 180, 142); fg = Color.FromArgb(158, 242, 216); break;
+                }
+            }
+            else
+            {
+                switch (category)
+                {
+                    case ProcessCategory.Security:
+                        bg = Color.FromArgb(253, 235, 236); fg = Color.FromArgb(190, 58, 68); break;
+                    case ProcessCategory.System:
+                        bg = Color.FromArgb(231, 238, 245); fg = Color.FromArgb(77, 105, 131); break;
+                    case ProcessCategory.Background:
+                        bg = Color.FromArgb(240, 237, 252); fg = Color.FromArgb(106, 84, 192); break;
+                    default:
+                        bg = Color.FromArgb(224, 245, 238); fg = Color.FromArgb(12, 122, 98); break;
+                }
             }
             RectangleF rect = R(x, y, 32, 15);
             UiTheme.FillRound(g, rect, S(7.5f), bg);
@@ -342,7 +359,7 @@ namespace QingFengMem
             int max = count - ExVisibleRows;
             float t = max > 0 ? exScroll / (float)max : 0f;
             float thumbY = trackY + (trackH - thumbH) * t;
-            UiTheme.FillRound(g, R(trackX, thumbY, trackW, thumbH), S(2), Color.FromArgb(154, 205, 192));
+            UiTheme.FillRound(g, R(trackX, thumbY, trackW, thumbH), S(2), UiTheme.ScrollThumb);
         }
 
         private static int BadgeIndex(string name)
@@ -377,7 +394,7 @@ namespace QingFengMem
             int max = count - SugVisibleRows;
             float t = max > 0 ? sugScroll / (float)max : 0f;
             float thumbY = trackY + (trackH - thumbH) * t;
-            UiTheme.FillRound(g, R(trackX, thumbY, trackW, thumbH), S(2), Color.FromArgb(154, 205, 192));
+            UiTheme.FillRound(g, R(trackX, thumbY, trackW, thumbH), S(2), UiTheme.ScrollThumb);
         }
 
         private void RememberIconPath(string name, string path)

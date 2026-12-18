@@ -54,6 +54,11 @@ namespace QingFengMem
                     c1 = Color.FromArgb(245, 158, 11);
                     c2 = Color.FromArgb(239, 68, 68);
                 }
+                else if (UiTheme.Endfield)
+                {
+                    c1 = Color.FromArgb(255, 228, 92);
+                    c2 = Color.FromArgb(255, 204, 0);
+                }
                 else
                 {
                     c1 = Color.FromArgb(45, 212, 191);
@@ -152,7 +157,7 @@ namespace QingFengMem
 
             // Interval segmented control.
             RectangleF seg = R(582, 350, 326, 34);
-            UiTheme.FillRound(g, seg, S(10), Color.FromArgb(238, 243, 246));
+            UiTheme.FillRound(g, seg, S(10), UiTheme.SegBg);
             int[] mins = AppConfig.AllowedIntervals;
             float segW = 326f / mins.Length;
             for (int i = 0; i < mins.Length; i++)
@@ -168,9 +173,9 @@ namespace QingFengMem
                 }
                 else if (hover)
                 {
-                    UiTheme.FillRound(g, inner, S(8), Color.FromArgb(227, 236, 239));
+                    UiTheme.FillRound(g, inner, S(8), UiTheme.SegHover);
                 }
-                Color tc = selected ? Color.White : (hover ? UiTheme.Ink : UiTheme.TextSecondary);
+                Color tc = selected ? UiTheme.OnAccent : (hover ? UiTheme.Ink : UiTheme.TextSecondary);
                 UiTheme.Text(g, Loc.F("{0} 分钟", "{0} min", mins[i]), UiTheme.Font(8.6f, selected ? FontStyle.Bold : FontStyle.Regular), tc,
                     cell, UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
             }
@@ -244,6 +249,10 @@ namespace QingFengMem
             Icons.Lock(g, new RectangleF(centerX - tw / 2f - S(15), fy + S(2), S(11), S(12)), UiTheme.TextMuted);
             UiTheme.Text(g, text, f, UiTheme.TextMuted,
                 new RectangleF(centerX - tw / 2f, fy, tw + S(4), S(18)), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+            if (UiTheme.Endfield)
+                UiTheme.Text(g, "SECURE.MEM.PROTECT // ONLY IDLE MEMORY IS RELEASED",
+                    UiTheme.Number(6.6f, FontStyle.Bold), Color.FromArgb(120, UiTheme.Accent.R, UiTheme.Accent.G, UiTheme.Accent.B),
+                    R(224, 612, 708, 16), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
         }
     }
 }

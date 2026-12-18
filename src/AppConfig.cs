@@ -19,6 +19,15 @@ namespace QingFengMem
         public bool NotifyOnClean = true;
         public bool KillNonExcluded = false;
         public string Language = "zh";
+        public bool AutoUpdateCheck = true;
+        public bool NoticeAccepted = false;
+        public string ThemePreset = "teal";
+        public string AccentColor = "";
+        public string BackgroundImage = "";
+        public string UiStyle = "classic";
+        public string AppearanceMode = "auto";
+        public int WindowOpacity = 100;
+        public bool EndfieldUnlocked = false;
         public List<string> Exclusions = new List<string>();
 
         public bool HasLastClean = false;
@@ -66,6 +75,13 @@ namespace QingFengMem
                 }
             }
             return false;
+        }
+
+        public static int ClampOpacity(int value)
+        {
+            if (value < 0) return 0;
+            if (value > 100) return 100;
+            return value;
         }
 
         public int NormalizeInterval(int minutes)
@@ -199,6 +215,22 @@ namespace QingFengMem
                 config.KillNonExcluded = ReadBool(map, "KillNonExcluded", false);
                 string lang;
                 config.Language = map.TryGetValue("Language", out lang) ? Loc.NormalizeLanguage(lang) : "zh";
+                config.AutoUpdateCheck = ReadBool(map, "AutoUpdateCheck", true);
+                config.NoticeAccepted = ReadBool(map, "NoticeAccepted", false);
+                string theme;
+                config.ThemePreset = map.TryGetValue("ThemePreset", out theme) ? ThemeManager.NormalizePreset(theme) : "teal";
+                string accent;
+                config.AccentColor = map.TryGetValue("AccentColor", out accent) ? ThemeManager.NormalizeAccent(accent) : "";
+                string bg;
+                config.BackgroundImage = map.TryGetValue("BackgroundImage", out bg) ? (bg ?? "").Trim() : "";
+                string uiStyle;
+                config.UiStyle = map.TryGetValue("UiStyle", out uiStyle) ? ThemeManager.NormalizeStyle(uiStyle) : "classic";
+                string appearanceMode;
+                config.AppearanceMode = map.TryGetValue("AppearanceMode", out appearanceMode) ? ThemeManager.NormalizeAppearance(appearanceMode) : "auto";
+                config.WindowOpacity = AppConfig.ClampOpacity(ReadInt(map, "WindowOpacity", 100));
+                config.EndfieldUnlocked = ReadBool(map, "EndfieldUnlocked", false);
+                if (string.Equals(config.UiStyle, "endfield", StringComparison.OrdinalIgnoreCase) && !config.EndfieldUnlocked)
+                    config.UiStyle = "classic";
 
                 string ex;
                 if (map.TryGetValue("Exclusions", out ex) && !string.IsNullOrEmpty(ex))
@@ -281,6 +313,15 @@ namespace QingFengMem
                 sb.AppendLine("NotifyOnClean=" + (config.NotifyOnClean ? "true" : "false"));
                 sb.AppendLine("KillNonExcluded=" + (config.KillNonExcluded ? "true" : "false"));
                 sb.AppendLine("Language=" + Loc.NormalizeLanguage(config.Language));
+                sb.AppendLine("AutoUpdateCheck=" + (config.AutoUpdateCheck ? "true" : "false"));
+                sb.AppendLine("NoticeAccepted=" + (config.NoticeAccepted ? "true" : "false"));
+                sb.AppendLine("ThemePreset=" + ThemeManager.NormalizePreset(config.ThemePreset));
+                sb.AppendLine("AccentColor=" + ThemeManager.NormalizeAccent(config.AccentColor));
+                sb.AppendLine("BackgroundImage=" + (config.BackgroundImage ?? "").Replace("\r", "").Replace("\n", ""));
+                sb.AppendLine("UiStyle=" + ThemeManager.NormalizeStyle(config.UiStyle));
+                sb.AppendLine("AppearanceMode=" + ThemeManager.NormalizeAppearance(config.AppearanceMode));
+                sb.AppendLine("WindowOpacity=" + AppConfig.ClampOpacity(config.WindowOpacity).ToString(CultureInfo.InvariantCulture));
+                sb.AppendLine("EndfieldUnlocked=" + (config.EndfieldUnlocked ? "true" : "false"));
                 sb.AppendLine("Exclusions=" + string.Join("|", config.Exclusions.ToArray()));
                 sb.AppendLine("LastCleanUtcTicks=" + (config.HasLastClean ? config.LastCleanUtc.Ticks : 0).ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine("LastCleanFreedBytes=" + config.LastCleanFreedBytes.ToString(CultureInfo.InvariantCulture));
@@ -369,7 +410,7 @@ namespace QingFengMem
 
         private static string ExecutablePath
         {
-            get { return System.Reflection.Assembly.GetExecutingAssembly().Location; }
+            get { return System.Windows.Forms.Application.ExecutablePath; }
         }
 
         private static string NormalCommand

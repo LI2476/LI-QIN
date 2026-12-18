@@ -11,6 +11,15 @@ namespace QingFengMem
     {
         private void PaintSettings(Graphics g)
         {
+            if (EditionInfo.IsFull)
+            {
+                PaintSettingsTabs(g);
+                if (settingsTab == 1 || settingsTab == 2)
+                {
+                    PaintV2Settings(g);
+                    return;
+                }
+            }
             // Card A: general options (four compact rows so the card height stays unchanged).
             RectangleF cardA = R(224, 108, 708, 196);
             UiTheme.DrawCard(g, cardA, S(18), scale);
@@ -90,11 +99,11 @@ namespace QingFengMem
 
             // Bottom actions.
             DrawOutlineButton(g, new RectangleF(248, 522, 128, 34), Loc.T(Loc.T("恢复默认设置", "Reset defaults"), "Reset defaults"), "set.reset",
-                UiTheme.TextSecondary, UiTheme.InputBorder, Color.FromArgb(244, 248, 249));
+                UiTheme.TextSecondary, UiTheme.InputBorder, UiTheme.SegHover);
             DrawOutlineButton(g, new RectangleF(386, 522, 132, 34), Loc.T("打开数据目录", "Open data folder"), "set.folder",
-                UiTheme.TextSecondary, UiTheme.InputBorder, Color.FromArgb(244, 248, 249));
+                UiTheme.TextSecondary, UiTheme.InputBorder, UiTheme.SegHover);
             DrawOutlineButton(g, new RectangleF(800, 522, 108, 34), Loc.T("退出程序", "Exit"), "set.exit",
-                UiTheme.Danger, Color.FromArgb(243, 214, 215), UiTheme.DangerSoft);
+                UiTheme.Danger, UiTheme.DangerBorder, UiTheme.DangerSoft);
 
             UiTheme.Text(g, Loc.T("所有设置都会立即保存；深度清理前提与深度清理都会在验证生效后保持开启。", "All settings save instantly. Deep clean and its prerequisites stay on only after verification."), UiTheme.Font(8.2f, FontStyle.Regular), UiTheme.TextMuted,
                 R(224, 598, 708, 18), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
@@ -140,8 +149,8 @@ namespace QingFengMem
             bool hover = IsHover(hitId);
             bool pressed = IsPressed(hitId);
             Color fill = pressed ? UiTheme.AccentPressed : (hover ? UiTheme.Accent : UiTheme.AccentSoft);
-            Color border = hover || pressed ? fill : Color.FromArgb(198, 233, 223);
-            Color fg = hover || pressed ? Color.White : UiTheme.AccentDark;
+            Color border = hover || pressed ? fill : UiTheme.AccentSoft;
+            Color fg = hover || pressed ? UiTheme.OnAccent : UiTheme.AccentDark;
             UiTheme.FillRound(g, r, S(10), fill);
             UiTheme.StrokeRound(g, r, S(10), border, Math.Max(1f, S(1)));
             UiTheme.Text(g, text, UiTheme.Font(8.8f, FontStyle.Bold), fg, r, UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
@@ -213,7 +222,7 @@ namespace QingFengMem
             try
             {
                 ConfigStore.Save(config);
-                string exe = Assembly.GetExecutingAssembly().Location;
+                string exe = Application.ExecutablePath;
                 string arguments = "--elevated" + (string.IsNullOrEmpty(extraArgs) ? "" : " " + extraArgs);
                 ProcessStartInfo psi = new ProcessStartInfo(exe, arguments);
                 psi.UseShellExecute = true;

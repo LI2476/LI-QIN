@@ -37,6 +37,10 @@ namespace QingFengMem
         private const int SugRowHeight = 40;
 
         private readonly float scale;
+        // v2.3: fit factors map the fixed logical design (UiTheme.W x UiTheme.H) onto
+        // the actual client size, so resizing scales the whole UI instead of clipping.
+        private float viewFitX = 1f;
+        private float viewFitY = 1f;
         private AppConfig config;
         private readonly bool startMinimized;
         private readonly bool elevationAttempted;
@@ -65,6 +69,10 @@ namespace QingFengMem
         private bool firstHideHintShown = false;
         private bool startupEnabled = false;
         private Size appliedRegionSize = Size.Empty;
+#if EDITION_FULL
+        private int eggClickCount = 0;
+        private DateTime eggLastClick = DateTime.MinValue;
+#endif
 
         private DateTime nextAutoLocal = DateTime.MinValue;
         private int tickCount = 0;
@@ -141,6 +149,7 @@ namespace QingFengMem
             Icon = appIcon;
             AutoScaleMode = AutoScaleMode.None;
             Font = UiTheme.Font(9f, FontStyle.Regular);
+            ApplyAppearance();
 
             if (startMinimized)
             {
@@ -286,6 +295,11 @@ namespace QingFengMem
                     try { if (icon != null) icon.Dispose(); } catch { }
                 }
                 appIcons.Clear();
+                if (backgroundImage != null)
+                {
+                    try { backgroundImage.Dispose(); } catch { }
+                    backgroundImage = null;
+                }
             };
             MouseMove += MainFormMouseMove;
             MouseDown += MainFormMouseDown;
@@ -319,14 +333,52 @@ namespace QingFengMem
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
+            Native.EnableResize(Handle);
+            try
+            {
+                MinimumSize = new Size((int)Math.Round(760f * scale), (int)Math.Round(500f * scale));
+            }
+            catch { }
+            ApplyEndfieldChrome();
             appliedRegionSize = Size.Empty;
             ApplyRoundedRegion();
             ApplyCueBanner();
         }
 
+        private void ApplyEndfieldChrome()
+        {
+            if (!IsHandleCreated) return;
+            try
+            {
+                if (UiTheme.Endfield)
+                {
+                    Native.TrySetDarkTitleBar(Handle, true);
+                    if (tray != null) tray.Text = "LI清 · 终末地";
+                }
+                else
+                {
+                    Native.TrySetDarkTitleBar(Handle, UiTheme.IsDark);
+                }
+            }
+            catch { }
+        }
+
+
+
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
+            // v2.3: recompute the fit so the design surface scales to the new client
+            // size. Painting applies this transform; hit testing uses ToLogical.
+            if (ClientSize.Width > 0 && ClientSize.Height > 0)
+            {
+                float designW = UiTheme.W * scale;
+                float designH = UiTheme.H * scale;
+                viewFitX = ClientSize.Width / designW;
+                viewFitY = ClientSize.Height / designH;
+                if (viewFitX <= 0) viewFitX = 1f;
+                if (viewFitY <= 0) viewFitY = 1f;
+            }
             if (WindowState != FormWindowState.Minimized && IsHandleCreated)
                 ApplyRoundedRegion();
         }
@@ -355,6 +407,9 @@ namespace QingFengMem
             UpdateForeground();
             InitializeDeepCleanPolicy();
             if (exitingForElevation) return;
+#if EDITION_FULL
+            if (EditionInfo.IsFull && config.AutoUpdateCheck) BeginUpdateCheck(true);
+#endif
 
             if (startMinimized)
             {
@@ -747,6 +802,7 @@ namespace QingFengMem
             list.Add(new HitTarget("link.qq", 14f, 358f, 168f, 44f));
             list.Add(new HitTarget("lang.zh", 14f, 442f, 84f, 32f));
             list.Add(new HitTarget("lang.en", 98f, 442f, 84f, 32f));
+            if (EditionInfo.IsFull) list.Add(new HitTarget("brand.logo", 14f, 18f, 48f, 48f));
 
             if (page == 0)
             {
@@ -786,6 +842,40 @@ namespace QingFengMem
             }
             else if (page == 2)
             {
+                if (EditionInfo.IsFull)
+                {
+                    list.Add(new HitTarget("set.tab.0", 631f, 42f, 92f, 32f));
+                    list.Add(new HitTarget("set.tab.1", 728f, 42f, 92f, 32f));
+#if EDITION_FULL
+                    list.Add(new HitTarget("set.tab.2", 825f, 42f, 92f, 32f));
+#endif
+                    if (settingsTab == 1)
+                    {
+                        if (config.EndfieldUnlocked)
+                            list.Add(new HitTarget("set.style.endfield", 778f, 118f, 132f, 26f));
+                        for (int i = 0; i < ThemeManager.Styles.Length; i++)
+                            list.Add(new HitTarget("set.style." + ThemeManager.Styles[i], 248f + i * 170f, 166f, 158f, 46f));
+                        for (int i = 0; i < ThemeManager.Appearances.Length; i++)
+                            list.Add(new HitTarget("set.appearance." + ThemeManager.Appearances[i], 350f + i * 114f, 215f, 112f, 34f));
+                        for (int i = 0; i < ThemeManager.Presets.Length; i++)
+                            list.Add(new HitTarget("set.theme." + ThemeManager.Presets[i], 248f + i * 132f, 322f, 124f, 40f));
+                        for (int i = 0; i < ThemeManager.Accents.Length; i++)
+                            list.Add(new HitTarget("set.accent." + i, 245f + i * 46f, 386f, 32f, 32f));
+                        list.Add(new HitTarget("set.bg.choose", 248f, 444f, 150f, 32f));
+                        list.Add(new HitTarget("set.bg.clear", 408f, 444f, 110f, 32f));
+                        list.Add(new HitTarget("set.opacity.track", OpacityTrackX0 - 12f, OpacityTrackY - 16f, OpacityTrackX1 - OpacityTrackX0 + 24f, 32f));
+                        return list;
+                    }
+                    if (settingsTab == 2)
+                    {
+                        list.Add(new HitTarget("set.update.toggle", 236f, 146f, 684f, 46f));
+                        list.Add(new HitTarget("set.update.check", 752f, 204f, 148f, 30f));
+                        list.Add(new HitTarget("set.update.open", 604f, 204f, 140f, 30f));
+                        list.Add(new HitTarget("set.stats.refresh", 800f, 242f, 92f, 30f));
+                        list.Add(new HitTarget("set.update.mirror", 788f, 316f, 118f, 30f));
+                        return list;
+                    }
+                }
                 list.Add(new HitTarget("set.startup", 236f, 110f, 684f, 46f));
                 list.Add(new HitTarget("set.tray", 236f, 156f, 684f, 46f));
                 list.Add(new HitTarget("set.notify", 236f, 202f, 684f, 46f));
@@ -812,15 +902,33 @@ namespace QingFengMem
 
         private PointF ToLogical(Point p)
         {
-            return new PointF(p.X / scale, p.Y / scale);
+            // v2.3: inverse of the OnPaint view-fit transform.
+            float fx = viewFitX > 0f ? viewFitX : 1f;
+            float fy = viewFitY > 0f ? viewFitY : 1f;
+            return new PointF(p.X / (scale * fx), p.Y / (scale * fy));
         }
 
         private bool IsHover(string id) { return hoverId == id; }
         private bool IsPressed(string id) { return pressedId == id; }
 
+        private void UpdateOpacityFromMouse(float logicalX)
+        {
+            float ratio = (logicalX - OpacityTrackX0) / (OpacityTrackX1 - OpacityTrackX0);
+            if (ratio < 0f) ratio = 0f;
+            if (ratio > 1f) ratio = 1f;
+            int pct = (int)Math.Round(ratio * 100f);
+            if (AppConfig.ClampOpacity(pct) == AppConfig.ClampOpacity(config.WindowOpacity)) return;
+            SetWindowOpacity(pct);
+        }
+
         private void MainFormMouseMove(object sender, MouseEventArgs e)
         {
             PointF lp = ToLogical(e.Location);
+            if (opacityDragging)
+            {
+                UpdateOpacityFromMouse(lp.X);
+                return;
+            }
             HitTarget hit = HitTest(lp);
             string id = hit != null ? hit.Id : "";
             if (id != hoverId)
@@ -839,6 +947,12 @@ namespace QingFengMem
             if (hit != null)
             {
                 pressedId = hit.Id;
+                if (hit.Id == "set.opacity.track")
+                {
+                    opacityDragging = true;
+                    try { Capture = true; } catch { }
+                    UpdateOpacityFromMouse(lp.X);
+                }
                 Invalidate();
                 return;
             }
@@ -856,6 +970,13 @@ namespace QingFengMem
             string id = pressedId;
             pressedId = "";
             PointF lp = ToLogical(e.Location);
+            if (opacityDragging)
+            {
+                opacityDragging = false;
+                try { Capture = false; } catch { }
+                Invalidate();
+                return;
+            }
             HitTarget hit = HitTest(lp);
             if (hit != null && hit.Id == id)
             {
@@ -918,6 +1039,9 @@ namespace QingFengMem
             if (trayAutoItem != null) trayAutoItem.Text = Loc.T("自动清理", "Auto Clean");
             if (trayExitItem != null) trayExitItem.Text = Loc.T("退出", "Exit");
             if (exInput != null && exInput.IsHandleCreated) ApplyCueBanner();
+#if EDITION_FULL
+            RefreshUpdatePageLanguage();
+#endif
             UpdateTrayState();
             hoverId = "";
             pressedId = "";
@@ -954,10 +1078,19 @@ namespace QingFengMem
                 return;
             }
             if (id == "manage.exclusions") { SwitchPage(1); return; }
-            if (id == "link.github") { OpenExternalLink("https://github.com/LI2476", "GitHub"); return; }
+            if (id == "link.github") { OpenExternalLink(EditionInfo.RepoUrl, "GitHub"); return; }
             if (id == "link.qq") { OpenExternalLink("https://user.qzone.qq.com/2476540341", Loc.T("QQ 主页", "QQ Profile")); return; }
             if (id == "lang.zh") { SetAppLanguage("zh"); return; }
             if (id == "lang.en") { SetAppLanguage("en"); return; }
+            if (id == "brand.logo")
+            {
+#if EDITION_FULL
+                HandleBrandClick();
+#else
+                OpenExternalLink(EditionInfo.RepoUrl, "GitHub");
+#endif
+                return;
+            }
 
             if (page == 1)
             {
@@ -1018,6 +1151,57 @@ namespace QingFengMem
 
             if (page == 2)
             {
+                if (id == "set.tab.0" || id == "set.tab.1" || id == "set.tab.2")
+                {
+                    int wanted;
+                    settingsTab = int.TryParse(id.Substring("set.tab.".Length), out wanted) && wanted >= 0 && wanted <= 2 ? wanted : 0;
+#if EDITION_FULL
+                    if (settingsTab == 2) BeginStatsRefresh();
+#endif
+                    Invalidate();
+                    return;
+                }
+                if (id.StartsWith("set.style."))
+                {
+                    SelectUiStyle(id.Substring("set.style.".Length));
+                    return;
+                }
+                if (id == "set.update.mirror")
+                {
+                    OpenMirrorDownload();
+                    return;
+                }
+                if (id.StartsWith("set.appearance."))
+                {
+                    SelectAppearanceMode(id.Substring("set.appearance.".Length));
+                    return;
+                }
+                if (id.StartsWith("set.theme."))
+                {
+                    SelectThemePreset(id.Substring("set.theme.".Length));
+                    return;
+                }
+                if (id.StartsWith("set.accent."))
+                {
+                    int ai;
+                    if (int.TryParse(id.Substring("set.accent.".Length), out ai) && ai >= 0 && ai < ThemeManager.Accents.Length)
+                        SelectAccent(ThemeManager.Accents[ai]);
+                    return;
+                }
+                if (id == "set.bg.choose") { ChooseBackground(); return; }
+                if (id == "set.bg.clear") { ClearBackground(); return; }
+#if EDITION_FULL
+                if (id == "set.update.toggle") { ToggleAutoUpdate(); return; }
+#endif
+#if EDITION_FULL
+                if (id == "set.update.check") { BeginUpdateCheck(false); return; }
+#endif
+#if EDITION_FULL
+                if (id == "set.update.open") { OpenUpdatePage(); return; }
+#endif
+#if EDITION_FULL
+                if (id == "set.stats.refresh") { BeginStatsRefresh(); return; }
+#endif
                 if (id == "set.startup")
                 {
                     ToggleStartup();
@@ -1061,6 +1245,42 @@ namespace QingFengMem
             }
         }
 
+#if EDITION_FULL
+        private void HandleBrandClick()
+        {
+            if (!EditionInfo.IsFull) return;
+            DateTime now = DateTime.Now;
+            if (eggClickCount > 0 && (now - eggLastClick) > EasterEgg.ClickWindow) eggClickCount = 0;
+            eggLastClick = now;
+            eggClickCount++;
+            if (eggClickCount >= EasterEgg.RequiredClicks)
+            {
+                eggClickCount = 0;
+                ShowEasterEggDialog();
+            }
+        }
+
+        private void ShowEasterEggDialog()
+        {
+            if (!EditionInfo.IsFull) return;
+            using (EasterEggDialog dlg = new EasterEggDialog())
+            {
+                if (dlg.ShowDialog(this) == DialogResult.OK && dlg.Unlocked)
+                    UnlockEndfield();
+            }
+            Invalidate();
+        }
+#endif
+
+        private void OpenMirrorDownload()
+        {
+#if EDITION_FULL
+            try { Clipboard.SetText(EditionInfo.MirrorPassword); } catch { }
+            OpenExternalLink(EditionInfo.MirrorDownloadUrl, Loc.T("备用下载", "backup download"));
+            ShowToast(Loc.T("已打开备用下载，提取密码已复制：808w", "Backup download opened; password copied: 808w"), false);
+#endif
+        }
+
         private void SwitchPage(int newPage)
         {
             if (newPage < 0 || newPage > 2) return;
@@ -1078,6 +1298,9 @@ namespace QingFengMem
                 if (exScroll > max) exScroll = max;
                 if (exScroll < 0) exScroll = 0;
             }
+#if EDITION_FULL
+            if (page == 2 && EditionInfo.IsFull && settingsTab == 2) BeginStatsRefresh();
+#endif
             Invalidate();
         }
 
@@ -1103,6 +1326,20 @@ namespace QingFengMem
 
         protected override void WndProc(ref Message m)
         {
+            // v2.3: borderless window edge resizing. Let Windows own the resize
+            // gesture; our paint/region logic adapts through OnResize.
+            if (m.Msg == Native.WmNcHitTest && IsHandleCreated)
+            {
+                int sx = unchecked((short)(long)m.LParam);
+                int sy = unchecked((short)(((long)m.LParam) >> 16));
+                int edge = Math.Max(4, (int)Math.Round(6f * scale));
+                int hit = Native.ResizeHitTest(Handle, sx, sy, edge);
+                if (hit != 0)
+                {
+                    m.Result = new IntPtr(hit);
+                    return;
+                }
+            }
             if (m.Msg == Native.WmAppOpen)
             {
                 ShowFromTray();
@@ -1112,6 +1349,16 @@ namespace QingFengMem
             {
                 ShowFromTray();
                 StartClean(false);
+                return;
+            }
+            if (m.Msg == 0x001A && config != null && IsHandleCreated && !IsDisposed)
+            {
+                base.WndProc(ref m);
+                if (ThemeManager.NormalizeAppearance(config.AppearanceMode) == "auto")
+                {
+                    ApplyAppearance();
+                    Invalidate(true);
+                }
                 return;
             }
             base.WndProc(ref m);

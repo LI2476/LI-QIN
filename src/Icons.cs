@@ -6,19 +6,149 @@ namespace QingFengMem
 {
     internal static class Icons
     {
-        private static float W(RectangleF r) { return Math.Max(1.4f, r.Width * 0.105f); }
+        // v2.4: when the Endfield HUD style is active every icon switches to a
+        // hard-edged, tactical glyph set with bracketed corners.
+        public static bool Tactical = false;
+
+        private static float W(RectangleF r) { return Math.Max(1.4f, r.Width * (Tactical ? 0.13f : 0.105f)); }
 
         private static Pen MakePen(RectangleF r, Color color)
         {
             Pen p = new Pen(color, W(r));
-            p.StartCap = LineCap.Round;
-            p.EndCap = LineCap.Round;
-            p.LineJoin = LineJoin.Round;
+            if (Tactical)
+            {
+                p.StartCap = LineCap.Square;
+                p.EndCap = LineCap.Square;
+                p.LineJoin = LineJoin.Miter;
+                p.MiterLimit = 3f;
+            }
+            else
+            {
+                p.StartCap = LineCap.Round;
+                p.EndCap = LineCap.Round;
+                p.LineJoin = LineJoin.Round;
+            }
             return p;
+        }
+
+        /// <summary>HUD corner brackets drawn around any tactical glyph.</summary>
+        private static void TacticalFrame(Graphics g, RectangleF r, Color color)
+        {
+            float w = Math.Max(1f, r.Width * 0.085f);
+            float len = r.Width * 0.30f;
+            using (Pen p = new Pen(color, w))
+            {
+                p.StartCap = LineCap.Square;
+                p.EndCap = LineCap.Square;
+                // top-left
+                g.DrawLine(p, r.X, r.Y + len, r.X, r.Y);
+                g.DrawLine(p, r.X, r.Y, r.X + len, r.Y);
+                // bottom-right
+                g.DrawLine(p, r.Right, r.Bottom - len, r.Right, r.Bottom);
+                g.DrawLine(p, r.Right, r.Bottom, r.Right - len, r.Bottom);
+            }
+        }
+
+        /// <summary>v2.4: hard-edged tactical glyphs used when the Endfield HUD is active.</summary>
+        private static void TacticalGlyph(Graphics g, RectangleF r, Color color, int kind)
+        {
+            TacticalFrame(g, r, Color.FromArgb(150, color));
+            float x = r.X + r.Width * 0.22f, y = r.Y + r.Height * 0.22f;
+            float w = r.Width * 0.56f, h = r.Height * 0.56f;
+            using (SolidBrush b = new SolidBrush(color))
+            using (Pen p = new Pen(color, Math.Max(1.4f, r.Width * 0.1f)))
+            {
+                p.StartCap = LineCap.Square;
+                p.EndCap = LineCap.Square;
+                p.LineJoin = LineJoin.Miter;
+                switch (kind)
+                {
+                    case 0: // Leaf -> angled data leaf: filled parallelogram + notch
+                        g.FillPolygon(b, new PointF[] {
+                            new PointF(x, y + h), new PointF(x + w * 0.2f, y),
+                            new PointF(x + w, y), new PointF(x + w * 0.8f, h) });
+                        break;
+                    case 1: // Gauge -> target reticle
+                        g.DrawRectangle(p, x, y, w, h);
+                        g.DrawLine(p, x + w / 2f, y, x + w / 2f, y + h);
+                        g.DrawLine(p, x, y + h / 2f, x + w, y + h / 2f);
+                        g.FillRectangle(b, x + w * 0.38f, y + h * 0.38f, w * 0.24f, h * 0.24f);
+                        break;
+                    case 2: // Shield -> chevron plate
+                        g.FillPolygon(b, new PointF[] {
+                            new PointF(x + w / 2f, y), new PointF(x + w, y + h * 0.28f),
+                            new PointF(x + w * 0.82f, y + h * 0.78f), new PointF(x + w / 2f, y + h),
+                            new PointF(x + w * 0.18f, y + h * 0.78f), new PointF(x, y + h * 0.28f) });
+                        break;
+                    case 3: // Sliders -> stacked bars with ticks
+                        for (int i = 0; i < 3; i++)
+                        {
+                            float yy = y + h * (0.16f + i * 0.3f);
+                            g.DrawLine(p, x, yy, x + w, yy);
+                            g.FillRectangle(b, x + w * (0.3f + i * 0.2f) - w * 0.06f, yy - h * 0.09f, w * 0.12f, h * 0.18f);
+                        }
+                        break;
+                    case 4: // Wind -> angled stripes
+                        for (int i = 0; i < 3; i++)
+                        {
+                            float yy = y + h * (0.22f + i * 0.28f);
+                            g.DrawLine(p, x, yy + h * 0.1f, x + w * (0.9f - i * 0.18f), yy - h * 0.06f);
+                        }
+                        break;
+                    case 5: // Lock -> square shackle
+                        g.DrawRectangle(p, x + w * 0.14f, y, w * 0.72f, h * 0.62f);
+                        g.FillRectangle(b, x + w * 0.08f, y + h * 0.5f, w * 0.84f, h * 0.5f);
+                        break;
+                    case 6: // Bolt -> filled chevron
+                        g.FillPolygon(b, new PointF[] {
+                            new PointF(x + w * 0.55f, y), new PointF(x + w * 0.1f, y + h * 0.56f),
+                            new PointF(x + w * 0.46f, y + h * 0.56f), new PointF(x + w * 0.38f, y + h),
+                            new PointF(x + w * 0.9f, y + h * 0.4f), new PointF(x + w * 0.54f, y + h * 0.4f) });
+                        break;
+                    case 7: // List -> rows with leading blocks
+                        for (int i = 0; i < 3; i++)
+                        {
+                            float yy = y + h * (0.14f + i * 0.3f);
+                            g.FillRectangle(b, x, yy, w * 0.18f, h * 0.16f);
+                            g.DrawLine(p, x + w * 0.28f, yy + h * 0.08f, x + w, yy + h * 0.08f);
+                        }
+                        break;
+                    case 8: // Window -> framed pane
+                        g.DrawRectangle(p, x, y, w, h);
+                        g.DrawLine(p, x, y + h * 0.28f, x + w, y + h * 0.28f);
+                        g.DrawLine(p, x + w * 0.28f, y + h * 0.28f, x + w * 0.28f, y + h);
+                        break;
+                    case 9: // Check -> bold tick
+                        g.DrawLine(p, x, y + h * 0.55f, x + w * 0.42f, y + h);
+                        g.DrawLine(p, x + w * 0.42f, y + h, x + w, y);
+                        break;
+                    case 10: // Close -> X
+                        g.DrawLine(p, x, y, x + w, y + h);
+                        g.DrawLine(p, x + w, y, x, y + h);
+                        break;
+                    case 11: // Minus -> bar
+                        g.FillRectangle(b, x, y + h * 0.42f, w, h * 0.16f);
+                        break;
+                    case 12: // Plus -> cross
+                        g.FillRectangle(b, x + w * 0.42f, y, w * 0.16f, h);
+                        g.FillRectangle(b, x, y + h * 0.42f, w, h * 0.16f);
+                        break;
+                    case 13: // ArrowRight -> chevron
+                        g.DrawLine(p, x, y, x + w, y + h / 2f);
+                        g.DrawLine(p, x + w, y + h / 2f, x, y + h);
+                        break;
+                    case 14: // Clock -> clipped circle + hand
+                        g.DrawRectangle(p, x + w * 0.08f, y + w * 0.08f, w * 0.84f, h * 0.84f);
+                        g.DrawLine(p, x + w / 2f, y + h / 2f, x + w / 2f, y + h * 0.18f);
+                        g.DrawLine(p, x + w / 2f, y + h / 2f, x + w * 0.76f, y + h / 2f);
+                        break;
+                }
+            }
         }
 
         public static void Leaf(Graphics g, RectangleF r, Color fill, Color vein)
         {
+            if (Tactical) { TacticalGlyph(g, r, fill, 0); return; }
             using (GraphicsPath leaf = new GraphicsPath())
             {
                 leaf.StartFigure();
@@ -59,6 +189,7 @@ namespace QingFengMem
 
         public static void Gauge(Graphics g, RectangleF r, Color color)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 1); return; }
             using (Pen p = MakePen(r, color))
             {
                 g.DrawArc(p, r.X + r.Width * 0.08f, r.Y + r.Height * 0.12f,
@@ -72,6 +203,7 @@ namespace QingFengMem
 
         public static void Shield(Graphics g, RectangleF r, Color color, bool withCheck)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 2); return; }
             float x = r.X, y = r.Y, w = r.Width, h = r.Height;
             using (GraphicsPath p = new GraphicsPath())
             {
@@ -102,6 +234,7 @@ namespace QingFengMem
 
         public static void Sliders(Graphics g, RectangleF r, Color color)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 3); return; }
             using (Pen p = MakePen(r, color))
             using (SolidBrush b = new SolidBrush(color))
             {
@@ -120,6 +253,7 @@ namespace QingFengMem
 
         public static void Wind(Graphics g, RectangleF r, Color color)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 4); return; }
             using (Pen p = MakePen(r, color))
             {
                 float x0 = r.X + r.Width * 0.10f, x1 = r.X + r.Width * 0.90f;
@@ -134,6 +268,7 @@ namespace QingFengMem
 
         public static void Lock(Graphics g, RectangleF r, Color color)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 5); return; }
             using (Pen p = MakePen(r, color))
             {
                 g.DrawArc(p, r.X + r.Width * 0.27f, r.Y + r.Height * 0.08f, r.Width * 0.46f, r.Height * 0.52f, 180f, 180f);
@@ -147,6 +282,7 @@ namespace QingFengMem
 
         public static void Bolt(Graphics g, RectangleF r, Color color)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 6); return; }
             PointF[] pts = new PointF[]
             {
                 new PointF(r.X + r.Width * 0.58f, r.Y + r.Height * 0.06f),
@@ -161,6 +297,7 @@ namespace QingFengMem
 
         public static void ListIcon(Graphics g, RectangleF r, Color color)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 7); return; }
             using (Pen p = MakePen(r, color))
             using (SolidBrush b = new SolidBrush(color))
             {
@@ -177,6 +314,7 @@ namespace QingFengMem
 
         public static void Window(Graphics g, RectangleF r, Color color)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 8); return; }
             using (Pen p = MakePen(r, color))
             {
                 RectangleF w = new RectangleF(r.X + r.Width * 0.1f, r.Y + r.Height * 0.16f, r.Width * 0.8f, r.Height * 0.68f);
@@ -189,6 +327,7 @@ namespace QingFengMem
 
         public static void Check(Graphics g, RectangleF r, Color color)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 9); return; }
             using (Pen p = MakePen(r, color))
             {
                 g.DrawLines(p, new PointF[]
@@ -202,6 +341,7 @@ namespace QingFengMem
 
         public static void Close(Graphics g, RectangleF r, Color color)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 10); return; }
             using (Pen p = new Pen(color, Math.Max(1.6f, r.Width * 0.11f)))
             {
                 p.StartCap = LineCap.Round; p.EndCap = LineCap.Round;
@@ -212,6 +352,7 @@ namespace QingFengMem
 
         public static void Minus(Graphics g, RectangleF r, Color color)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 11); return; }
             using (Pen p = new Pen(color, Math.Max(1.6f, r.Width * 0.11f)))
             {
                 p.StartCap = LineCap.Round; p.EndCap = LineCap.Round;
@@ -221,6 +362,7 @@ namespace QingFengMem
 
         public static void Plus(Graphics g, RectangleF r, Color color)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 12); return; }
             using (Pen p = new Pen(color, Math.Max(1.5f, r.Width * 0.12f)))
             {
                 p.StartCap = LineCap.Round; p.EndCap = LineCap.Round;
@@ -233,6 +375,7 @@ namespace QingFengMem
 
         public static void ArrowRight(Graphics g, RectangleF r, Color color)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 13); return; }
             using (Pen p = new Pen(color, Math.Max(1.4f, r.Width * 0.12f)))
             {
                 p.StartCap = LineCap.Round; p.EndCap = LineCap.Round;
@@ -250,6 +393,7 @@ namespace QingFengMem
 
         public static void Clock(Graphics g, RectangleF r, Color color)
         {
+            if (Tactical) { TacticalGlyph(g, r, color, 14); return; }
             using (Pen p = MakePen(r, color))
             {
                 g.DrawEllipse(p, r.X + r.Width * 0.1f, r.Y + r.Height * 0.1f, r.Width * 0.8f, r.Height * 0.8f);

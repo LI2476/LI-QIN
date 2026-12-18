@@ -396,6 +396,156 @@ internal static class RunTests
         Check(FormatUtil.FormatGaugeGb(16UL * 1024 * 1024 * 1024) == "16.0 GB", "format gauge GB");
     }
 
+
+    private static void TestV2Features()
+    {
+
+        AppConfig c = AppConfig.CreateDefault();
+        Check(c.AutoUpdateCheck && !c.NoticeAccepted, "v2 defaults: auto update on, notice not accepted");
+        Check(c.ThemePreset == "teal" && c.AccentColor.Length == 0 && c.BackgroundImage.Length == 0, "v2 defaults: teal theme, no custom accent/background");
+        Check(c.UiStyle == "classic" && c.AppearanceMode == "auto", "v2.1 defaults: classic style, auto appearance");
+        c.AutoUpdateCheck = false;
+        c.NoticeAccepted = true;
+        c.ThemePreset = "violet";
+        c.AccentColor = "#8B5CF6";
+        c.BackgroundImage = "bg.jpg";
+        c.UiStyle = "frosted";
+        c.AppearanceMode = "dark";
+        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "_test_v2_settings.ini");
+        try { if (File.Exists(path)) File.Delete(path); } catch { }
+        Check(ConfigStore.SaveTo(path, c), "v2 config saved");
+        AppConfig d = ConfigStore.LoadFrom(path);
+        Check(!d.AutoUpdateCheck && d.NoticeAccepted, "v2 config: update/notice roundtrip");
+        Check(d.ThemePreset == "violet" && d.AccentColor == "#8B5CF6" && d.BackgroundImage == "bg.jpg", "v2 config: theme fields roundtrip");
+        Check(d.UiStyle == "frosted" && d.AppearanceMode == "dark", "v2.1 config: UI style and appearance roundtrip");
+        try { File.Delete(path); } catch { }
+
+        Check(ThemeManager.Styles.Length == 4 && ThemeManager.Appearances.Length == 3, "v2.1: 4 UI styles and 3 appearance modes");
+        Check(ThemeManager.NormalizeStyle("LIQUID") == "liquid", "v2.1: normalize liquid style");
+        Check(ThemeManager.NormalizeStyle("unknown") == "classic", "v2.1: invalid style falls back to classic");
+        Check(ThemeManager.NormalizeAppearance("Day") == "auto", "v2.1: invalid appearance falls back to auto");
+        Check(ThemeManager.StyleLabel("frosted", false) == "磨砂玻璃" && ThemeManager.StyleLabel("minimal", true) == "Minimal", "v2.1: style labels zh/en");
+        Check(ThemeManager.AppearanceLabel("dark", false) == "夜晚" && ThemeManager.AppearanceLabel("auto", true) == "Auto", "v2.1: appearance labels zh/en");
+        Check(ThemeManager.ResolveDark("dark") && !ThemeManager.ResolveDark("light"), "v2.1: explicit appearance resolution");
+        ThemeManager.Apply("teal", "", false, "liquid", "dark");
+        Check(UiTheme.IsDark && UiTheme.Style == "liquid", "v2.1: dark liquid palette applied");
+        ThemeManager.Apply("ocean", "", false, "frosted", "light");
+        Check(!UiTheme.IsDark && UiTheme.Style == "frosted", "v2.1: light frosted palette applied");
+        ThemeManager.Apply("teal", "", false, "classic", "auto");
+    }
+
+    private static void TestV22Features()
+    {
+        // Easter egg code normalization
+
+        // Window opacity clamping
+        Check(AppConfig.ClampOpacity(-5) == 0 && AppConfig.ClampOpacity(150) == 100 && AppConfig.ClampOpacity(37) == 37, "v2.2: opacity clamps to 0-100");
+
+        // Endfield style is hidden from the visible styles list, but normalizes and labels
+        Check(ThemeManager.Styles.Length == 4, "v2.2: visible styles unchanged (Endfield hidden)");
+        Check(ThemeManager.NormalizeStyle("EndField") == "endfield", "v2.2: endfield style normalizes");
+        Check(ThemeManager.StyleLabel("endfield", false) == "终末地" && ThemeManager.StyleLabel("endfield", true) == "Endfield", "v2.2: endfield labels zh/en");
+        ThemeManager.Apply("graphite", "", false, "endfield", "dark");
+        Check(UiTheme.Style == "endfield" && UiTheme.Endfield && UiTheme.IsDark, "v2.2: endfield palette applied");
+        Check(UiTheme.Accent.R == 255 && UiTheme.Accent.G == 210 && UiTheme.Accent.B == 0, "v2.2: endfield signal yellow accent");
+        Check(UiTheme.OnAccent.R < 40 && UiTheme.OnAccent.G < 40 && UiTheme.OnAccent.B < 40, "v2.2: endfield dark text on accent");
+        ThemeManager.Apply("teal", "", false, "classic", "auto");
+        Check(!UiTheme.Endfield && UiTheme.OnAccent == System.Drawing.Color.White, "v2.2: classic palette clears endfield flags");
+
+        // Config roundtrip for opacity and unlock flag
+        AppConfig c = AppConfig.CreateDefault();
+        Check(c.WindowOpacity == 100 && !c.EndfieldUnlocked && c.UiStyle == "classic", "v2.2 defaults: opacity 100, endfield locked, classic");
+        c.WindowOpacity = 45;
+        c.EndfieldUnlocked = true;
+        c.UiStyle = "endfield";
+        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "_test_v22_settings.ini");
+        try { if (File.Exists(path)) File.Delete(path); } catch { }
+        Check(ConfigStore.SaveTo(path, c), "v2.2 config saved");
+        AppConfig d = ConfigStore.LoadFrom(path);
+        Check(d.WindowOpacity == 45 && d.EndfieldUnlocked && d.UiStyle == "endfield", "v2.2 config: opacity/unlock/endfield roundtrip");
+        try { File.Delete(path); } catch { }
+
+        // Locked config cannot smuggle the hidden style
+        string locked = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "_test_v22_locked.ini");
+        File.WriteAllText(locked, "UiStyle=endfield\nEndfieldUnlocked=false\nWindowOpacity=999\n");
+        AppConfig l = ConfigStore.LoadFrom(locked);
+        Check(l.UiStyle == "classic" && !l.EndfieldUnlocked && l.WindowOpacity == 100, "v2.2: locked endfield and out-of-range opacity fall back safely");
+        try { File.Delete(locked); } catch { }
+
+        // Second download resource constants
+        Check(EditionInfo.Version == "2.4.0", "v2.3: version bumped");
+    }
+
+    private static void TestV23Features()
+    {
+        // Card-alpha clamping (v2.3: card background opacity, not window opacity).
+        UiTheme.SetCardAlpha(2.0f);
+        Check(Math.Abs(UiTheme.CardAlpha - 1.0f) < 0.001f, "v2.3: card alpha clamps high to 1.0");
+        UiTheme.SetCardAlpha(-1f);
+        Check(Math.Abs(UiTheme.CardAlpha - 0.35f) < 0.001f, "v2.3: card alpha clamps low to 0.35");
+        Check(UiTheme.Card.A < 255 && UiTheme.CardGradTop.A < 255, "v2.3: card colors become translucent");
+        UiTheme.SetCardAlpha(1.0f);
+        Check(UiTheme.Card.A == 255 && Math.Abs(UiTheme.CardAlpha - 1.0f) < 0.001f, "v2.3: card alpha restore makes cards opaque");
+
+        // Resize infrastructure geometry and copy because the form cannot be unit-tested headless.
+        Check(Native.WmNcHitTest == 0x0084 && Native.HtBottomRight == 17, "v2.3: WM_NCHITTEST resize constants present");
+        Check(Native.WsThickFrame == 0x00040000, "v2.3: WS_THICKFRAME resize style present");
+
+        // v2.3.1 fix: background geometry must be computed in design space so resizing
+        // does not break the image/clip/tint alignment.
+        System.Drawing.RectangleF dc = UiTheme.DesignContentRect(1.75f);
+        Check(Math.Abs(dc.X - UiTheme.SidebarW * 1.75f) < 0.001f &&
+              Math.Abs(dc.Width - (UiTheme.W - UiTheme.SidebarW) * 1.75f) < 0.001f &&
+              Math.Abs(dc.Height - UiTheme.H * 1.75f) < 0.001f,
+              "v2.3.1: content rect stays in design coordinates at any scale");
+        System.Drawing.RectangleF coverWide = UiTheme.CoverRect(dc, 1920, 1080);
+        Check(coverWide.Width >= dc.Width - 0.001f && coverWide.Height >= dc.Height - 0.001f &&
+              Math.Abs((coverWide.X + coverWide.Width / 2f) - (dc.X + dc.Width / 2f)) < 0.01f,
+              "v2.3.1: wide background center-crops to cover content");
+        System.Drawing.RectangleF coverTall = UiTheme.CoverRect(dc, 800, 1600);
+        Check(coverTall.Width >= dc.Width - 0.001f && coverTall.Height >= dc.Height - 0.001f &&
+              Math.Abs((coverTall.Y + coverTall.Height / 2f) - (dc.Y + dc.Height / 2f)) < 0.01f,
+              "v2.3.1: tall background center-crops to cover content");
+
+        // Update-page localization helpers operate on translations available in normal code.
+        Loc.SetLanguage("zh");
+        Check(Loc.T("更新", "Updates") == "更新", "v2.3: Chinese update label");
+        Loc.SetLanguage("en");
+        Check(Loc.T("更新", "Updates") == "Updates", "v2.3: English update label");
+        Loc.SetLanguage("zh");
+    }
+
+    private static void TestV24Features()
+    {
+        // v2.4: every icon switches to the tactical Endfield glyph set with the palette.
+        UiTheme.SetPalette(System.Drawing.Color.White, System.Drawing.Color.Black, System.Drawing.Color.Black,
+            System.Drawing.Color.FromArgb(255, 210, 0), false, "endfield", true);
+        Check(Icons.Tactical && UiTheme.Endfield, "v2.4: Endfield palette enables tactical icons");
+        UiTheme.SetPalette(System.Drawing.Color.White, System.Drawing.Color.Black, System.Drawing.Color.Black,
+            System.Drawing.Color.FromArgb(14, 164, 127), false, "liquid", false);
+        Check(!Icons.Tactical && !UiTheme.Endfield, "v2.4: leaving Endfield restores normal icons");
+
+        // v2.4: glass styles remain valid and render without throwing into a bitmap.
+        string[] styles = { "liquid", "frosted", "minimal", "classic" };
+        for (int i = 0; i < styles.Length; i++)
+        {
+            UiTheme.SetPalette(System.Drawing.Color.White, System.Drawing.Color.Black, System.Drawing.Color.Black,
+                System.Drawing.Color.FromArgb(14, 164, 127), false, styles[i], i % 2 == 0);
+            using (System.Drawing.Bitmap bmp = new System.Drawing.Bitmap(240, 120))
+            using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(bmp))
+            {
+                UiTheme.DrawCard(g, new System.Drawing.RectangleF(10, 10, 200, 80), 14f, 1f);
+                UiTheme.DrawBackdrop(g, new System.Drawing.RectangleF(0, 0, 240, 120), 1f);
+            }
+        }
+        Check(true, "v2.4: liquid/frosted/minimal/classic glass styles render without error");
+
+        Check(EditionInfo.Version == "2.4.0", "v2.4: version bumped");
+        Check(EditionInfo.FullExeBytes == 332800, "v2.4: full edition size contract is exactly 325 KB (332800 bytes)");
+        UiTheme.SetPalette(System.Drawing.Color.White, System.Drawing.Color.Black, System.Drawing.Color.Black,
+            System.Drawing.Color.FromArgb(14, 164, 127), false, "classic", false);
+    }
+
     private static int Main(string[] args)
     {
         if (args.Length > 0 && args[0] == "--mem-holder") return MemHolder();
@@ -410,6 +560,10 @@ internal static class RunTests
         TestDeepCleanHelpers();
         TestNewV12Helpers();
         TestV13Safety();
+        TestV2Features();
+        TestV22Features();
+        TestV23Features();
+        TestV24Features();
         TestRealTerminate();
         TestRealTrim();
         Console.WriteLine("== Result: " + passed + " passed, " + failed + " failed ==");

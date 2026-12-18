@@ -17,6 +17,10 @@ namespace QingFengMem
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             g.Clear(UiTheme.Background);
+            // v2.3: scale the fixed design surface to the resized client area.
+            if (viewFitX > 0f && viewFitY > 0f && (Math.Abs(viewFitX - 1f) > 0.001f || Math.Abs(viewFitY - 1f) > 0.001f))
+                g.ScaleTransform(viewFitX, viewFitY);
+            PaintContentBackground(g);
 
             PaintSidebar(g);
             PaintHeader(g);
@@ -47,7 +51,21 @@ namespace QingFengMem
             // Brand tile: reuse the desktop app icon. The amber initials stay as a fallback.
             RectangleF tile = R(14, 18, 48, 48);
             bool drewBrandIcon = false;
-            if (appIcon != null)
+            if (UiTheme.Endfield)
+            {
+                // Endfield style: signal-yellow chamfered plate with a black LI monogram.
+                using (GraphicsPath plate = UiTheme.ChamferRect(tile, S(9)))
+                using (SolidBrush b = new SolidBrush(UiTheme.Accent)) g.FillPath(b, plate);
+                using (SolidBrush ink = new SolidBrush(UiTheme.OnAccent))
+                {
+                    PointF[] slash = new PointF[] { new PointF(S(41), S(25)), new PointF(S(54), S(25)), new PointF(S(39), S(59)), new PointF(S(26), S(59)) };
+                    g.FillPolygon(ink, slash);
+                    g.FillPolygon(ink, new PointF[] { new PointF(S(29), S(39)), new PointF(S(48), S(39)), new PointF(S(45), S(45)), new PointF(S(26), S(45)) });
+                }
+                UiTheme.Text(g, "LI", UiTheme.Number(13.5f, FontStyle.Bold), UiTheme.OnAccent, R(45, 25, 22, 36), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
+                drewBrandIcon = true;
+            }
+            else if (appIcon != null)
             {
                 try
                 {
@@ -72,7 +90,11 @@ namespace QingFengMem
                 UiTheme.Text(g, "LI", UiTheme.Number(14.5f, FontStyle.Bold), Color.White, plateRect, UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
             }
             UiTheme.Text(g, "LI清", UiTheme.Font(16f, FontStyle.Bold), Color.White, R(72, 19, 76, 26), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
-            UiTheme.Text(g, Loc.T("内存清理", "Memory Care"), UiTheme.Font(8.2f, FontStyle.Regular), Color.FromArgb(172, 227, 241, 237), R(72, 43, 78, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+            if (UiTheme.Endfield)
+                UiTheme.Text(g, "ENDFIELD // PROTOCOL", UiTheme.Number(6.8f, FontStyle.Bold), UiTheme.Accent,
+                    R(72, 43, 118, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+            else
+                UiTheme.Text(g, Loc.T("内存清理", "Memory Care"), UiTheme.Font(8.2f, FontStyle.Regular), Color.FromArgb(172, 227, 241, 237), R(72, 43, 78, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
 
             string[] labels = new string[] { Loc.T("概览", "Overview"), Loc.T("排除名单", "Exclusions"), Loc.T("设置", "Settings") };
             for (int i = 0; i < 3; i++)
@@ -81,22 +103,46 @@ namespace QingFengMem
                 RectangleF item = R(14, y, 168, 44);
                 bool active = page == i;
                 bool hover = !active && IsHover("nav." + i);
-                if (active)
+                Color fg = Color.FromArgb(198, 226, 238, 234);
+                if (UiTheme.Endfield)
                 {
-                    UiTheme.FillRound(g, item, S(12), Color.FromArgb(34, 255, 255, 255));
-                    UiTheme.FillRound(g, R(14, y + 12, 3, 20), S(1.5f), Color.FromArgb(90, 229, 198));
+                    if (active)
+                    {
+                        using (GraphicsPath chip = UiTheme.ChamferRect(item, S(8)))
+                        using (SolidBrush b = new SolidBrush(Color.FromArgb(30, 255, 255, 255)))
+                            g.FillPath(b, chip);
+                        UiTheme.FillRound(g, R(14, y, 4, 44), S(1f), UiTheme.Accent);
+                    }
+                    else if (hover)
+                    {
+                        using (GraphicsPath chip = UiTheme.ChamferRect(item, S(8)))
+                        using (SolidBrush b = new SolidBrush(Color.FromArgb(16, 255, 255, 255)))
+                            g.FillPath(b, chip);
+                    }
+                    fg = active ? UiTheme.Accent : Color.FromArgb(174, 184, 196);
                 }
-                else if (hover)
+                else
                 {
-                    UiTheme.FillRound(g, item, S(12), Color.FromArgb(16, 255, 255, 255));
+                    if (active)
+                    {
+                        UiTheme.FillRound(g, item, S(12), Color.FromArgb(34, 255, 255, 255));
+                        UiTheme.FillRound(g, R(14, y + 12, 3, 20), S(1.5f), Color.FromArgb(90, 229, 198));
+                    }
+                    else if (hover)
+                    {
+                        UiTheme.FillRound(g, item, S(12), Color.FromArgb(16, 255, 255, 255));
+                    }
+                    fg = active ? UiTheme.OnAccent : Color.FromArgb(198, 226, 238, 234);
                 }
-                Color fg = active ? Color.White : Color.FromArgb(198, 226, 238, 234);
                 RectangleF ir = R(28, y + 12, 20, 20);
                 if (i == 0) Icons.Gauge(g, ir, fg);
                 else if (i == 1) Icons.Shield(g, ir, fg, true);
                 else Icons.Sliders(g, ir, fg);
                 UiTheme.Text(g, labels[i], UiTheme.Font(10f, active ? FontStyle.Bold : FontStyle.Regular), fg,
                     R(58, y, 112, 44), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+                if (UiTheme.Endfield && active)
+                    UiTheme.Text(g, "0" + (i + 1), UiTheme.Font(7.6f, FontStyle.Bold), UiTheme.Accent,
+                        R(148, y, 28, 44), UiTheme.Align.Right, UiTheme.VAlign.Middle, false);
             }
 
             // Social link cards.
@@ -115,12 +161,34 @@ namespace QingFengMem
             DrawLanguageSegment(g, new RectangleF(17, 445, 80, 26), "中文", "lang.zh", !en);
             DrawLanguageSegment(g, new RectangleF(99, 445, 80, 26), "EN", "lang.en", en);
 
+            if (UiTheme.Endfield)
+            {
+                // v2.3: yellow/black hazard strip above the status card — a signature
+                // of the Endfield industrial HUD look.
+                GraphicsState hz = g.Save();
+                g.SetClip(R(14, 490, 168, 12));
+                using (SolidBrush yb = new SolidBrush(UiTheme.Accent))
+                {
+                    for (float hx = -12f; hx < 190f; hx += 16f)
+                    {
+                        PointF[] stripe = new PointF[]
+                        {
+                            new PointF(S(hx), S(502f)), new PointF(S(hx + 8f), S(502f)),
+                            new PointF(S(hx + 20f), S(490f)), new PointF(S(hx + 12f), S(490f))
+                        };
+                        g.FillPolygon(yb, stripe);
+                    }
+                }
+                g.Restore(hz);
+            }
+
             // Sidebar status card.
             RectangleF status = R(14, UiTheme.H - 108, 168, 64);
             UiTheme.FillRound(g, status, S(14), Color.FromArgb(18, 255, 255, 255));
             UiTheme.StrokeRound(g, status, S(14), Color.FromArgb(24, 255, 255, 255), Math.Max(1f, S(1)));
             bool on = config.AutoClean;
             Color dot = cleaning ? Color.FromArgb(255, 214, 130) : (on ? Color.FromArgb(90, 230, 188) : Color.FromArgb(150, 170, 178));
+            if (UiTheme.Endfield) dot = cleaning ? Color.FromArgb(255, 170, 60) : (on ? UiTheme.Accent : Color.FromArgb(120, 128, 138));
             using (SolidBrush halo = new SolidBrush(Color.FromArgb(40, dot)))
                 g.FillEllipse(halo, S(23), S(UiTheme.H - 108 + 15), S(16), S(16));
             using (SolidBrush core = new SolidBrush(dot))
@@ -132,7 +200,7 @@ namespace QingFengMem
             UiTheme.Text(g, line2, UiTheme.Font(8f, FontStyle.Regular), Color.FromArgb(166, 227, 241, 237),
                 R(44, UiTheme.H - 108 + 30, 130, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
 
-            UiTheme.Text(g, "LI清  v1.4.2", UiTheme.Font(8f, FontStyle.Regular), Color.FromArgb(118, 230, 243, 238),
+            UiTheme.Text(g, "LI清  v" + EditionInfo.Version, UiTheme.Font(8f, FontStyle.Regular), Color.FromArgb(118, 230, 243, 238),
                 R(14, UiTheme.H - 28, 168, 18), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
         }
 
@@ -157,6 +225,14 @@ namespace QingFengMem
 
             UiTheme.Text(g, title, UiTheme.Font(9f, FontStyle.Bold), Color.FromArgb(245, 255, 255, 255),
                 R(56, y + 5, 104, 19), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+            if (!qqBadge)
+            {
+                // Gentle reminder asking visitors to star the project on GitHub.
+                RectangleF star = R(98, y + 6, 46, 16);
+                UiTheme.FillRound(g, star, S(8), Color.FromArgb(46, 255, 196, 92));
+                UiTheme.Text(g, "★ Star", UiTheme.Font(6.8f, FontStyle.Bold), Color.FromArgb(255, 250, 202, 96),
+                    star, UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
+            }
             UiTheme.Text(g, subtitle, UiTheme.Font(7.5f, FontStyle.Regular), Color.FromArgb(165, 224, 238, 234),
                 R(56, y + 23, 106, 15), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
             Icons.ArrowRight(g, R(160, y + 15, 12, 12), hover ? Color.White : Color.FromArgb(150, 215, 233, 229));
@@ -168,14 +244,23 @@ namespace QingFengMem
             bool hover = IsHover(hitId);
             if (active)
             {
-                UiTheme.FillRound(g, r, S(8), Color.FromArgb(46, 255, 255, 255));
-                UiTheme.StrokeRound(g, r, S(8), Color.FromArgb(32, 255, 255, 255), Math.Max(1f, S(1)));
+                if (UiTheme.Endfield)
+                {
+                    using (GraphicsPath chip = UiTheme.ChamferRect(r, S(5)))
+                    using (SolidBrush b = new SolidBrush(UiTheme.Accent)) g.FillPath(b, chip);
+                }
+                else
+                {
+                    UiTheme.FillRound(g, r, S(8), Color.FromArgb(46, 255, 255, 255));
+                    UiTheme.StrokeRound(g, r, S(8), Color.FromArgb(32, 255, 255, 255), Math.Max(1f, S(1)));
+                }
             }
             else if (hover)
             {
                 UiTheme.FillRound(g, r, S(8), Color.FromArgb(18, 255, 255, 255));
             }
-            Color c = active ? Color.White : Color.FromArgb(175, 222, 238, 234);
+            Color c = active ? UiTheme.OnAccent : Color.FromArgb(175, 222, 238, 234);
+            if (UiTheme.Endfield && active) c = UiTheme.OnAccent;
             UiTheme.Text(g, text, UiTheme.Font(8.4f, active ? FontStyle.Bold : FontStyle.Regular), c, r,
                 UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
         }
@@ -196,19 +281,43 @@ namespace QingFengMem
                 subtitle = Loc.T("按你的习惯调整后台清理与启动方式。", "Adjust background cleaning and startup to your preferences.");
             }
 
-            UiTheme.Text(g, title, UiTheme.Font(19f, FontStyle.Bold), UiTheme.Ink,
-                R(224, 46, 480, 36), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
-            if (subtitle.Length > 0)
-                UiTheme.Text(g, subtitle, UiTheme.Font(8.8f, FontStyle.Regular), UiTheme.TextSecondary,
-                    R(224, 80, 640, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+            if (UiTheme.Endfield)
+            {
+                // v2.3: Endfield industrial HUD header — yellow slash, bold title,
+                // and a technical SYS subtitle in the numeral font.
+                using (SolidBrush slash = new SolidBrush(UiTheme.Accent))
+                {
+                    PointF[] mark = new PointF[]
+                    {
+                        new PointF(S(210f), S(44f)), new PointF(S(217f), S(44f)),
+                        new PointF(S(209f), S(82f)), new PointF(S(202f), S(82f))
+                    };
+                    g.FillPolygon(slash, mark);
+                }
+                UiTheme.Text(g, title, UiTheme.Font(19f, FontStyle.Bold), UiTheme.Ink,
+                    R(228, 44, 470, 34), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+                string tech = page == 0
+                    ? "SYS // MEMORY MONITOR · REALTIME"
+                    : (page == 1 ? "SYS // PROCESS CONTROL · EXCLUSIONS" : "SYS // CONFIGURATION");
+                UiTheme.Text(g, tech, UiTheme.Number(7.4f, FontStyle.Bold), UiTheme.Accent,
+                    R(228, 79, 640, 16), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+            }
+            else
+            {
+                UiTheme.Text(g, title, UiTheme.Font(19f, FontStyle.Bold), UiTheme.Ink,
+                    R(224, 46, 480, 36), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+                if (subtitle.Length > 0)
+                    UiTheme.Text(g, subtitle, UiTheme.Font(8.8f, FontStyle.Regular), UiTheme.TextSecondary,
+                        R(224, 80, 640, 18), UiTheme.Align.Left, UiTheme.VAlign.Middle, false);
+            }
 
             if (page == 0)
             {
                 bool on = config.AutoClean;
                 string text = on ? Loc.T("自动清理运行中", "Auto clean is on") : Loc.T("自动清理已关闭", "Auto clean is off");
                 RectangleF pill = R(932 - 154, 52, 154, 30);
-                UiTheme.FillRound(g, pill, S(15), on ? UiTheme.AccentSoft : Color.FromArgb(234, 240, 243));
-                Color dotColor = on ? UiTheme.Accent : Color.FromArgb(150, 166, 174);
+                UiTheme.FillRound(g, pill, S(15), on ? UiTheme.AccentSoft : UiTheme.SegBg);
+                Color dotColor = on ? UiTheme.Accent : UiTheme.TextMuted;
                 using (SolidBrush dot = new SolidBrush(dotColor))
                     g.FillEllipse(dot, S(932 - 154 + 15), S(52 + 11), S(8), S(8));
                 UiTheme.Text(g, text, UiTheme.Font(8.8f, FontStyle.Bold), on ? UiTheme.AccentDark : UiTheme.TextSecondary,
@@ -226,19 +335,19 @@ namespace QingFengMem
             bool minHover = IsHover("win.min") || IsPressed("win.min");
             if (minHover)
             {
-                using (SolidBrush b = new SolidBrush(IsPressed("win.min") ? Color.FromArgb(220, 228, 232) : Color.FromArgb(232, 239, 242)))
+                using (SolidBrush b = new SolidBrush(IsPressed("win.min") ? UiTheme.ButtonPressed : UiTheme.WindowBtnHover))
                     g.FillRectangle(b, minR);
             }
             if (closeHover)
             {
-                using (SolidBrush b = new SolidBrush(IsPressed("win.close") ? Color.FromArgb(196, 54, 59) : Color.FromArgb(229, 72, 77)))
+                using (SolidBrush b = new SolidBrush(IsPressed("win.close") ? Color.FromArgb(196, 54, 59) : UiTheme.WindowCloseHover))
                     g.FillRectangle(b, closeR);
             }
 
             RectangleF minIcon = new RectangleF(minR.X + S(15), minR.Y + S(12), S(16), S(16));
             RectangleF closeIcon = new RectangleF(closeR.X + S(15), closeR.Y + S(12), S(16), S(16));
-            Icons.Minus(g, minIcon, minHover ? UiTheme.Ink : UiTheme.TextSecondary);
-            Icons.Close(g, closeIcon, closeHover ? Color.White : UiTheme.TextSecondary);
+            Icons.Minus(g, minIcon, minHover ? UiTheme.Ink : UiTheme.WindowBtnFg);
+            Icons.Close(g, closeIcon, closeHover ? Color.White : UiTheme.WindowBtnFg);
         }
 
         private void PaintToast(Graphics g)
@@ -262,10 +371,10 @@ namespace QingFengMem
         private void DrawToggle(Graphics g, float x, float y, bool on, bool enabled, bool hover)
         {
             float w = 46f, h = 26f;
-            Color bg = on ? UiTheme.Accent : Color.FromArgb(214, 225, 230);
-            if (!enabled) bg = on ? UiTheme.MixWithWhite(UiTheme.Accent, 0.45f) : Color.FromArgb(228, 235, 238);
+            Color bg = on ? UiTheme.Accent : UiTheme.ToggleOff;
+            if (!enabled) bg = on ? UiTheme.ToggleOnDisabled : UiTheme.ToggleOffDisabled;
             if (hover && enabled && on) bg = UiTheme.AccentHover;
-            if (hover && enabled && !on) bg = Color.FromArgb(196, 211, 218);
+            if (hover && enabled && !on) bg = UiTheme.ToggleOffHover;
             RectangleF track = R(x, y, w, h);
             UiTheme.FillRound(g, track, S(h / 2f), bg);
             float knob = 20f;
@@ -281,14 +390,14 @@ namespace QingFengMem
             RectangleF r = new RectangleF(rectLogical.X * scale, rectLogical.Y * scale, rectLogical.Width * scale, rectLogical.Height * scale);
             bool hover = enabled && !busy && IsHover(hitId);
             bool pressed = enabled && !busy && IsPressed(hitId);
-            Color fill = !enabled || busy ? Color.FromArgb(146, 202, 187)
+            Color fill = !enabled || busy ? UiTheme.ToggleOnDisabled
                 : (pressed ? UiTheme.AccentPressed : (hover ? UiTheme.AccentHover : UiTheme.Accent));
             float rad = r.Height / 2f;
-            UiTheme.FillRound(g, new RectangleF(r.X, r.Y + S(2), r.Width, r.Height), rad, Color.FromArgb(28, 14, 130, 102));
+            UiTheme.FillRound(g, new RectangleF(r.X, r.Y + S(2), r.Width, r.Height), rad, Color.FromArgb(28, UiTheme.Accent));
             UiTheme.FillRound(g, r, rad, fill);
             RectangleF iconRect = new RectangleF(r.X + S(16), r.Y + (r.Height - S(15)) / 2f, S(15), S(15));
-            Icons.Wind(g, iconRect, Color.White);
-            UiTheme.Text(g, text, UiTheme.Font(9.6f, FontStyle.Bold), Color.White,
+            Icons.Wind(g, iconRect, UiTheme.OnAccent);
+            UiTheme.Text(g, text, UiTheme.Font(9.6f, FontStyle.Bold), UiTheme.OnAccent,
                 new RectangleF(r.X + S(36), r.Y, r.Width - S(46), r.Height), UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
         }
 
@@ -297,7 +406,7 @@ namespace QingFengMem
             RectangleF r = new RectangleF(rectLogical.X * scale, rectLogical.Y * scale, rectLogical.Width * scale, rectLogical.Height * scale);
             bool hover = IsHover(hitId);
             bool pressed = IsPressed(hitId);
-            Color fill = pressed ? Color.FromArgb(235, 243, 244) : (hover ? hoverFill : Color.White);
+            Color fill = pressed ? UiTheme.ButtonPressed : (hover ? hoverFill : UiTheme.ButtonSurface);
             UiTheme.FillRound(g, r, S(10), fill);
             UiTheme.StrokeRound(g, r, S(10), borderColor, Math.Max(1f, S(1)));
             UiTheme.Text(g, text, UiTheme.Font(8.8f, FontStyle.Bold), textColor, r, UiTheme.Align.Center, UiTheme.VAlign.Middle, false);
